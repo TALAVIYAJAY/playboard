@@ -97,7 +97,7 @@ export function PlayQuizView({
           className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-white px-3 py-1 text-xs font-semibold text-indigo-700 ring-1 ring-indigo-200 hover:bg-indigo-50"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          Back to Tour
+          Back to Lesson
         </button>
       </div>
 

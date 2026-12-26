@@ -48,7 +48,7 @@ const PLAYBOARD_TOUR_STEPS: TourStep[] = [
   {
     target: "section-tabs",
     title: "5. Switch to Practice",
-    description: "Jump anytime between the Visual Tour and the Play Cards & Quiz practice studio.",
+    description: "Jump anytime between the Visual Lesson and the Play Cards & Quiz practice studio.",
     tab: "quiz",
   },
   {
@@ -321,7 +321,7 @@ export default function StudioPage() {
                 }`}
               >
                 <PlayCircle className="h-3.5 w-3.5" />
-                1. Visual Tour
+                1. Visual Lesson
               </button>
               <button
                 type="button"
