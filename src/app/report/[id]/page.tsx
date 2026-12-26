@@ -7,8 +7,8 @@ import {
   ArrowLeft,
   Award,
   CheckCircle2,
+  Download,
   Loader2,
-  Printer,
   Sparkles,
   XCircle,
 } from "lucide-react";
@@ -57,8 +57,8 @@ export default function ReportPage() {
               onClick={() => window.print()}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
-              <Printer className="h-3.5 w-3.5" />
-              Print / Save PDF
+              <Download className="h-3.5 w-3.5" />
+              Save PDF
             </button>
           )}
         </div>
