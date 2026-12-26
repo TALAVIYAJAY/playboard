@@ -128,14 +128,6 @@ export default function StatusPage() {
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
             Re-check Connections
           </button>
-          <a
-            href="/api/py/docs"
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-          >
-            Open FastAPI Docs
-          </a>
         </div>
       </main>
     </div>
