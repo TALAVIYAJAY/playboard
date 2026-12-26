@@ -12,21 +12,30 @@ def is_gemini_configured() -> bool:
     return bool((os.getenv("GEMINI_API_KEY") or "").strip())
 
 
+ALLOWED_TUTOR_ACTIONS: dict[str, str] = {
+    "simpler": "Explain this step in super simple, beginner-friendly language (ELI5 style).",
+    "analogy": "Explain this step using one vivid, everyday real-life analogy.",
+    "trap": "Point out the #1 common beginner mistake on this step and how to avoid it.",
+    "example": "Give one short, practical real-world example of this step in action.",
+}
+
+
 def answer_step_question(
     lesson_title: str,
     step_label: str,
     step_operation: str,
     step_narration: str,
-    question: str,
+    action: str,
 ) -> tuple[str, str]:
-    """Answer a learner's private question about the current whiteboard step.
+    """Answer a guided preset action for the current whiteboard step.
 
     Returns (answer_text, source) where source is 'gemini' or 'fallback'.
     """
+    instruction = ALLOWED_TUTOR_ACTIONS.get(action) or ALLOWED_TUTOR_ACTIONS["simpler"]
     api_key = (os.getenv("GEMINI_API_KEY") or "").strip()
     if not api_key:
         return (
-            f"Great question about {step_label}! Focus on '{step_operation}' — {step_narration}",
+            f"For {step_label}, focus on '{step_operation}' — {step_narration}",
             "fallback",
         )
 
@@ -35,8 +44,8 @@ def answer_step_question(
         f"Topic: {lesson_title}\n"
         f"Current whiteboard step: {step_label} ({step_operation})\n"
         f"Step explanation: {step_narration}\n"
-        f"Student asks: {question.strip()}\n\n"
-        f"Reply in 2 short, friendly sentences using a simple analogy if helpful. Plain text only."
+        f"Task: {instruction}\n\n"
+        f"Reply in 2 short, friendly sentences. Plain text only, no markdown."
     )
     try:
         from google import genai

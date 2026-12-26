@@ -52,7 +52,10 @@ class AskTutorRequest(BaseModel):
     step_label: str = Field(..., min_length=1, max_length=80)
     step_operation: str = Field(default="", max_length=180)
     step_narration: str = Field(..., min_length=1, max_length=600)
-    question: str = Field(..., min_length=2, max_length=280)
+    action: str = Field(..., pattern="^(simpler|analogy|trap|example)$")
+
+
+_TUTOR_CACHE: dict[str, str] = {}
 
 
 class SessionAnswer(BaseModel):
@@ -143,14 +146,21 @@ def get_lesson(slug: str) -> dict[str, Any]:
 
 @app.post("/api/py/tutor/ask")
 def ask_tutor(req: AskTutorRequest) -> dict[str, Any]:
-    """Private contextual Q&A for the current whiteboard step (never modifies shared DB)."""
+    """Private preset-action coaching for the current whiteboard step (cached, zero spam)."""
+    cache_key = f"{req.lesson_title}::{req.step_label}::{req.action}".lower()
+    cached = _TUTOR_CACHE.get(cache_key)
+    if cached:
+        return {"answer": cached, "source": "cache"}
+
     answer, source = answer_step_question(
         lesson_title=req.lesson_title,
         step_label=req.step_label,
         step_operation=req.step_operation,
         step_narration=req.step_narration,
-        question=req.question,
+        action=req.action,
     )
+    if source == "gemini":
+        _TUTOR_CACHE[cache_key] = answer
     return {"answer": answer, "source": source}
 
 

@@ -86,9 +86,9 @@ export function PlayQuizView({
   const isLastQuestion = questionIndex === exercises.length - 1;
 
   return (
-    <div className="space-y-2.5">
+    <div className="flex flex-1 flex-col gap-3">
       {/* Compact 1-line Recap Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-2.5">
         <p className="text-xs font-medium text-slate-800 sm:text-sm">
           <strong className="text-indigo-700">Quick Recap:</strong> {quizSummary || lesson.summary}
         </p>
@@ -102,10 +102,10 @@ export function PlayQuizView({
         </button>
       </div>
 
-      {/* Exact 72% One-by-One Quiz / 28% Synced Play Card Hint */}
-      <div className="grid items-stretch gap-3.5 lg:grid-cols-[minmax(0,72fr)_minmax(240px,28fr)]">
+      {/* Exact 72% One-by-One Quiz / 28% Synced Play Card Hint — fills remaining height */}
+      <div className="grid flex-1 items-stretch gap-3.5 lg:grid-cols-[minmax(0,72fr)_minmax(240px,28fr)]">
         {/* LEFT — 72% Width: One-by-One Mastery Quiz */}
-        <section className="flex min-h-[380px] flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <section className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           {/* Header */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>

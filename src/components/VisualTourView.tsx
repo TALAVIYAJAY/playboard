@@ -1,19 +1,30 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { useState } from "react";
 import {
+  AlertTriangle,
   ArrowRight,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Lightbulb,
   Loader2,
   Play,
-  Send,
   Sparkles,
   Square,
+  Zap,
 } from "lucide-react";
 
 import { AvatarMood, Lesson, StepVisual } from "@/types/storyboard";
+
+type TutorAction = "simpler" | "analogy" | "trap" | "example";
+
+const TUTOR_ACTIONS: Array<{ id: TutorAction; label: string; icon: typeof Sparkles }> = [
+  { id: "simpler", label: "Explain Simpler", icon: Sparkles },
+  { id: "analogy", label: "Real-Life Analogy", icon: Lightbulb },
+  { id: "trap", label: "Common Trap", icon: AlertTriangle },
+  { id: "example", label: "Quick Example", icon: Zap },
+];
 
 interface VisualTourViewProps {
   lesson: Lesson;
@@ -40,17 +51,15 @@ export function VisualTourView({
   onTutorReply,
   onContinueToQuiz,
 }: VisualTourViewProps) {
-  const [question, setQuestion] = useState("");
-  const [asking, setAsking] = useState(false);
+  const [askingAction, setAskingAction] = useState<TutorAction | null>(null);
 
   const steps = lesson.storyboard.steps;
   const step = steps[stepIndex] || steps[0];
   const progressPct = Math.round(((stepIndex + 1) / Math.max(1, steps.length)) * 100);
 
-  const askTutor = async (textToAsk: string) => {
-    const cleaned = textToAsk.trim();
-    if (!cleaned || !step) return;
-    setAsking(true);
+  const askTutor = async (action: TutorAction) => {
+    if (!step) return;
+    setAskingAction(action);
     try {
       const res = await fetch("/api/py/tutor/ask", {
         method: "POST",
@@ -60,35 +69,29 @@ export function VisualTourView({
           step_label: step.label,
           step_operation: step.operation,
           step_narration: step.narration,
-          question: cleaned,
+          action,
         }),
       });
       if (!res.ok) throw new Error("Unable to reach tutor");
       const data = (await res.json()) as { answer: string };
-      onTutorReply(data.answer, "explaining");
-      setQuestion("");
+      onTutorReply(data.answer, action === "trap" ? "warning" : "explaining");
     } catch {
       onTutorReply(
-        "Try re-reading the highlighted step on the board — I'm right here if you want to ask again!",
+        "Try reviewing the highlighted step on the board — I'm right here whenever you want another hint!",
         "curious",
       );
     } finally {
-      setAsking(false);
+      setAskingAction(null);
     }
-  };
-
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    void askTutor(question);
   };
 
   if (!step) return null;
 
   return (
-    <div className="space-y-2">
-      {/* Main Compact Whiteboard + Pointing Nova Stage */}
+    <div className="flex flex-1 flex-col gap-3">
+      {/* Main Full-Height Whiteboard + Pointing Nova Stage */}
       <section
-        className="overflow-hidden rounded-2xl border border-slate-200 shadow-sm"
+        className="flex flex-1 flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 shadow-sm"
         style={{
           backgroundImage: "radial-gradient(#cbd5e1 1px, transparent 1px)",
           backgroundSize: "20px 20px",
@@ -96,7 +99,7 @@ export function VisualTourView({
         }}
       >
         {/* Slim Progress Header */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white/95 px-4 py-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white/95 px-4 py-2">
           <div className="flex flex-wrap items-center gap-3">
             <span className="text-xs font-bold uppercase tracking-wider text-indigo-600">
               Step {stepIndex + 1}/{steps.length}
@@ -133,17 +136,17 @@ export function VisualTourView({
           </button>
         </div>
 
-        {/* Center Stage Grid */}
-        <div className="grid items-center gap-3 p-3 lg:grid-cols-12">
-          {/* Nova Pointing Avatar (Left, ~25%) */}
+        {/* Center Stage Grid — expands vertically to fill viewport cleanly */}
+        <div className="grid flex-1 items-center gap-4 p-4 lg:grid-cols-12">
+          {/* Nova Pointing Avatar */}
           <div className="flex flex-col items-center lg:col-span-3">
-            <div className="relative flex w-full flex-col items-center rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 px-3 py-2.5 text-white shadow-md">
+            <div className="relative flex w-full flex-col items-center rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 px-4 py-4 text-white shadow-md">
               {speaking && (
-                <span className="absolute h-16 w-16 animate-ping rounded-full bg-white/25" />
+                <span className="absolute h-20 w-20 animate-ping rounded-full bg-white/25" />
               )}
               <svg
                 viewBox="0 0 120 120"
-                className={`relative z-10 h-16 w-16 transition-transform duration-300 ${
+                className={`relative z-10 h-20 w-20 transition-transform duration-300 ${
                   tutorMood === "cheering" ? "-translate-y-0.5 scale-105" : ""
                 } ${speaking ? "animate-bounce" : ""}`}
                 style={speaking ? { animationDuration: "1.4s" } : undefined}
@@ -182,32 +185,31 @@ export function VisualTourView({
               </div>
             </div>
 
-            {/* Compact Speech Bubble */}
-            <div className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] leading-snug text-slate-700 shadow-sm">
+            <div className="mt-2.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs leading-relaxed text-slate-700 shadow-sm">
               “{tutorMessage}”
             </div>
           </div>
 
-          {/* Spacious Visual Whiteboard (Right, ~75%) */}
-          <div className="lg:col-span-9">
+          {/* Spacious Visual Whiteboard */}
+          <div className="flex h-full flex-col justify-center lg:col-span-9">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <code className="rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-emerald-300">
+              <code className="rounded-lg bg-slate-900 px-3 py-1 text-xs font-semibold text-emerald-300">
                 {step.operation}
               </code>
               {step.visual.badge && (
-                <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold text-indigo-700 ring-1 ring-indigo-200">
+                <span className="rounded-full bg-white px-3 py-0.5 text-[11px] font-bold text-indigo-700 ring-1 ring-indigo-200">
                   {step.visual.badge}
                 </span>
               )}
             </div>
 
-            <div className="mt-2 flex min-h-[145px] flex-col justify-center rounded-xl bg-white/95 p-3 shadow-sm ring-1 ring-slate-200 sm:p-3.5">
+            <div className="mt-2.5 flex flex-1 min-h-[180px] flex-col justify-center rounded-xl bg-white/95 p-5 shadow-sm ring-1 ring-slate-200">
               <TourVisual visual={step.visual} />
             </div>
 
             {lesson.storyboard.code_snippet && (
-              <div className="mt-2 rounded-xl bg-slate-950 px-3.5 py-1.5">
-                <pre className="overflow-x-auto text-[11px] leading-tight text-slate-200">
+              <div className="mt-2.5 rounded-xl bg-slate-950 px-4 py-2">
+                <pre className="overflow-x-auto text-xs leading-snug text-slate-200">
                   <code>{lesson.storyboard.code_snippet}</code>
                 </pre>
               </div>
@@ -215,8 +217,8 @@ export function VisualTourView({
           </div>
         </div>
 
-        {/* Compact Navigation Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 py-1.5">
+        {/* Bottom Control Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 py-2">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -268,64 +270,55 @@ export function VisualTourView({
         </div>
       </section>
 
-      {/* Compact Bottom Strip: Key Takeaways + Ask Nova Side-by-Side */}
-      <div className="grid gap-2.5 lg:grid-cols-12">
-        <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 shadow-sm lg:col-span-6">
-          <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
+      {/* Bottom Strip: Key Takeaways + Preset-Only Ask Nova Buttons (No Free Text!) */}
+      <div className="grid gap-3 lg:grid-cols-12">
+        <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm lg:col-span-6">
+          <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
             Key Takeaways
           </p>
-          <ul className="mt-1 space-y-0.5">
+          <ul className="mt-1.5 space-y-1">
             {(lesson.storyboard.tour_summary || [lesson.summary]).map((bullet, idx) => (
-              <li key={idx} className="flex items-start gap-1.5 text-[11px] leading-snug text-slate-700">
-                <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-emerald-600" />
+              <li key={idx} className="flex items-start gap-2 text-xs leading-snug text-slate-700">
+                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
                 <span>{bullet}</span>
               </li>
             ))}
           </ul>
         </div>
 
-        <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 px-3.5 py-2 shadow-sm lg:col-span-6">
+        <div className="flex flex-col justify-between rounded-xl border border-indigo-200 bg-indigo-50/60 px-4 py-3 shadow-sm lg:col-span-6">
           <div className="flex items-center justify-between gap-2">
-            <p className="flex items-center gap-1 text-xs font-bold text-indigo-900">
+            <p className="flex items-center gap-1.5 text-xs font-bold text-indigo-900">
               <Sparkles className="h-3.5 w-3.5 text-indigo-600" />
               Ask Nova About Step {stepIndex + 1}
             </p>
-            <div className="flex gap-1.5">
-              <button
-                type="button"
-                disabled={asking}
-                onClick={() => void askTutor("Explain this step with a super simple everyday analogy.")}
-                className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-indigo-700 ring-1 ring-indigo-200 hover:bg-indigo-100 disabled:opacity-50"
-              >
-                Simpler?
-              </button>
-              <button
-                type="button"
-                disabled={asking}
-                onClick={() => void askTutor("Where do beginners usually make a mistake on this step?")}
-                className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-indigo-700 ring-1 ring-indigo-200 hover:bg-indigo-100 disabled:opacity-50"
-              >
-                Common Trap?
-              </button>
-            </div>
+            <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-indigo-700 ring-1 ring-indigo-200">
+              1-Click AI Help
+            </span>
           </div>
-          <form onSubmit={handleSubmit} className="mt-2 flex gap-2">
-            <input
-              type="text"
-              value={question}
-              onChange={(e) => setQuestion(e.target.value)}
-              placeholder={`Ask privately about "${step.label}"...`}
-              className="flex-1 rounded-lg border border-indigo-200 bg-white px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none"
-            />
-            <button
-              type="submit"
-              disabled={asking || question.trim().length < 2}
-              className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
-            >
-              {asking ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
-              Ask
-            </button>
-          </form>
+
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            {TUTOR_ACTIONS.map((item) => {
+              const Icon = item.icon;
+              const isLoading = askingAction === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  disabled={askingAction !== null}
+                  onClick={() => void askTutor(item.id)}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-indigo-200 bg-white px-3 py-2 text-xs font-semibold text-indigo-800 shadow-sm transition hover:border-indigo-400 hover:bg-indigo-600 hover:text-white disabled:opacity-60"
+                >
+                  {isLoading ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Icon className="h-3.5 w-3.5" />
+                  )}
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
     </div>
@@ -338,17 +331,17 @@ function TourVisual({ visual }: { visual: StepVisual }) {
     const pointers = visual.pointers || {};
     return (
       <div>
-        <p className="mb-3 text-center text-[11px] font-bold uppercase tracking-wider text-slate-500">
+        <p className="mb-4 text-center text-xs font-bold uppercase tracking-wider text-slate-500">
           {visual.title}
         </p>
-        <div className="flex flex-wrap items-end justify-center gap-3">
+        <div className="flex flex-wrap items-end justify-center gap-3.5">
           {visual.items.map((item, idx) => {
             const active = highlights.has(idx);
             const ptr = pointers[String(idx)];
             return (
               <div key={`${idx}-${item}`} className="flex flex-col items-center transition-all duration-300">
                 <span
-                  className={`mb-1 min-h-[18px] rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                  className={`mb-1.5 min-h-[20px] rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
                     ptr ? "bg-indigo-600 text-white shadow-sm animate-bounce" : "text-transparent"
                   }`}
                   style={ptr ? { animationDuration: "2s" } : undefined}
@@ -356,7 +349,7 @@ function TourVisual({ visual }: { visual: StepVisual }) {
                   {ptr || "."}
                 </span>
                 <div
-                  className={`flex min-w-[88px] items-center justify-center rounded-xl border-2 px-4 py-3 text-sm font-extrabold shadow-sm transition-all duration-300 ${
+                  className={`flex min-w-[96px] items-center justify-center rounded-xl border-2 px-5 py-3.5 text-sm font-extrabold shadow-sm transition-all duration-300 ${
                     active
                       ? "-translate-y-1.5 scale-105 border-indigo-600 bg-indigo-50 text-indigo-900 ring-4 ring-indigo-100"
                       : "border-slate-300 bg-white text-slate-800"
@@ -364,7 +357,7 @@ function TourVisual({ visual }: { visual: StepVisual }) {
                 >
                   {item}
                 </div>
-                <span className="mt-1 font-mono text-[11px] font-bold text-slate-500">[{idx}]</span>
+                <span className="mt-1.5 font-mono text-[11px] font-bold text-slate-500">[{idx}]</span>
               </div>
             );
           })}
@@ -376,16 +369,16 @@ function TourVisual({ visual }: { visual: StepVisual }) {
   if (visual.type === "flow") {
     return (
       <div>
-        <p className="mb-3 text-center text-[11px] font-bold uppercase tracking-wider text-slate-500">
+        <p className="mb-4 text-center text-xs font-bold uppercase tracking-wider text-slate-500">
           {visual.title}
         </p>
-        <div className="flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-2">
+        <div className="flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-2.5">
           {visual.nodes.map((node, idx) => {
             const active = idx === visual.active_index;
             return (
-              <div key={node.id} className="flex items-center gap-2">
+              <div key={node.id} className="flex items-center gap-2.5">
                 <div
-                  className={`min-w-[140px] rounded-xl border-2 px-4 py-3.5 text-center transition-all duration-300 ${
+                  className={`min-w-[155px] rounded-xl border-2 px-4 py-4 text-center transition-all duration-300 ${
                     active
                       ? "-translate-y-1.5 scale-105 border-indigo-600 bg-indigo-50 text-indigo-900 shadow-md ring-4 ring-indigo-100"
                       : "border-slate-200 bg-white text-slate-700"
@@ -397,7 +390,7 @@ function TourVisual({ visual }: { visual: StepVisual }) {
                 {idx < visual.nodes.length - 1 && (
                   <div className="hidden flex-col items-center sm:flex">
                     {visual.arrow_label && idx === Math.min(visual.active_index, visual.nodes.length - 2) && (
-                      <span className="mb-0.5 rounded-full bg-indigo-600 px-1.5 py-0.5 text-[9px] font-bold text-white">
+                      <span className="mb-0.5 rounded-full bg-indigo-600 px-2 py-0.5 text-[9px] font-bold text-white">
                         {visual.arrow_label}
                       </span>
                     )}
@@ -423,17 +416,17 @@ function TourVisual({ visual }: { visual: StepVisual }) {
 
   return (
     <div>
-      <p className="mb-3 text-center text-[11px] font-bold uppercase tracking-wider text-slate-500">
+      <p className="mb-4 text-center text-xs font-bold uppercase tracking-wider text-slate-500">
         {visual.title}
       </p>
-      <div className="space-y-3.5">
+      <div className="space-y-4">
         {visual.bars.map((bar) => (
           <div key={bar.label}>
             <div className="mb-1 flex items-center justify-between text-xs font-bold text-slate-700">
               <span>{bar.label}</span>
               <span className="text-slate-500">{bar.note || `${bar.value}%`}</span>
             </div>
-            <div className="h-6 w-full overflow-hidden rounded-full bg-slate-100 ring-1 ring-inset ring-slate-200">
+            <div className="h-7 w-full overflow-hidden rounded-full bg-slate-100 ring-1 ring-inset ring-slate-200">
               <div
                 className={`h-full rounded-full transition-all duration-700 ${
                   accentMap[bar.accent || "indigo"] || "bg-indigo-600"
