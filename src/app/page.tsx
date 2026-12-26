@@ -5,6 +5,8 @@ import { BookOpen, ChevronDown, ChevronUp, Layers, Loader2, PlayCircle } from "l
 
 import { Navbar } from "@/components/Navbar";
 import { PlayQuizView } from "@/components/PlayQuizView";
+import { ProductTour, TourStep } from "@/components/ProductTour";
+import { QuickGuideWidget } from "@/components/QuickGuideWidget";
 import { VisualTourView } from "@/components/VisualTourView";
 import { speakText, stopSpeaking } from "@/lib/speech";
 import {
@@ -18,10 +20,50 @@ import {
 
 type SectionTab = "tour" | "quiz";
 
+const PLAYBOARD_TOUR_STEPS: TourStep[] = [
+  {
+    target: "library-btn",
+    title: "1. Pick Any Topic",
+    description: "Click here to browse curated topics across 5 subjects. The menu auto-closes so your learning stage stays spacious.",
+    tab: "tour",
+  },
+  {
+    target: "visual-stage",
+    title: "2. Meet Nova & the Whiteboard",
+    description: "Watch Nova point to animated visual steps, arrays, flowcharts, and comparison bars synced with narration.",
+    tab: "tour",
+  },
+  {
+    target: "tour-controls",
+    title: "3. Step & Listen Controls",
+    description: "Use Back / Next (or arrow keys) to move steps. Click Listen once and voice continues automatically as you step through.",
+    tab: "tour",
+  },
+  {
+    target: "ask-nova",
+    title: "4. Instant Help Buttons",
+    description: "Tap Explain Simpler, Real-Life Analogy, Common Trap, or Quick Example for instant clarification on the current step.",
+    tab: "tour",
+  },
+  {
+    target: "section-tabs",
+    title: "5. Switch to Practice",
+    description: "Jump anytime between the Visual Tour and the Play Cards & Quiz practice studio.",
+    tab: "quiz",
+  },
+  {
+    target: "quiz-panel",
+    title: "6. Synced Quiz & Report",
+    description: "Answer questions one by one while the matching Play Card hint sits beside you. Finish to get a personalized AI Coach note.",
+    tab: "quiz",
+  },
+];
+
 export default function StudioPage() {
   const [activeTab, setActiveTab] = useState<SectionTab>("tour");
   const [subjectFilter, setSubjectFilter] = useState<string>("All");
   const [libraryOpen, setLibraryOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
 
   const [lessons, setLessons] = useState<LessonSummary[]>([]);
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
@@ -220,6 +262,7 @@ export default function StudioPage() {
           {/* Collapsible Library Toggle */}
           <button
             type="button"
+            data-tour="library-btn"
             onClick={() => setLibraryOpen((o) => !o)}
             className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-800 transition hover:border-indigo-300 hover:bg-indigo-50"
           >
@@ -238,7 +281,7 @@ export default function StudioPage() {
 
           {/* 2-Section Switcher */}
           {activeLesson && !loadingLesson && (
-            <div className="inline-flex w-full rounded-xl bg-slate-100 p-0.5 sm:w-auto">
+            <div data-tour="section-tabs" className="inline-flex w-full rounded-xl bg-slate-100 p-0.5 sm:w-auto">
               <button
                 type="button"
                 onClick={() => handleSwitchTab("tour")}
@@ -383,6 +426,29 @@ export default function StudioPage() {
           )}
         </div>
       </main>
+
+      {/* Floating Quick Study Guide Widget & Spotlight Product Tour */}
+      {activeLesson && !loadingLesson && (
+        <>
+          <QuickGuideWidget
+            onStartTour={() => {
+              setLibraryOpen(false);
+              setActiveTab("tour");
+              setTourOpen(true);
+            }}
+          />
+          <ProductTour
+            open={tourOpen}
+            steps={PLAYBOARD_TOUR_STEPS}
+            onStepChange={(step) => {
+              if (step.tab && step.tab !== activeTab) {
+                handleSwitchTab(step.tab);
+              }
+            }}
+            onClose={() => setTourOpen(false)}
+          />
+        </>
+      )}
     </div>
   );
 }

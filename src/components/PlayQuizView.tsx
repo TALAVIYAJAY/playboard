@@ -116,7 +116,10 @@ export function PlayQuizView({
       {/* Exact 72% One-by-One Quiz / 28% Synced Play Card Hint — fills remaining height */}
       <div className="grid flex-1 items-stretch gap-3.5 lg:grid-cols-[minmax(0,72fr)_minmax(240px,28fr)]">
         {/* LEFT — 72% Width: One-by-One Mastery Quiz */}
-        <section className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+        <section
+          data-tour="quiz-panel"
+          className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6"
+        >
           {/* Header */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -323,7 +326,10 @@ export function PlayQuizView({
 
         {/* RIGHT — 28% Width: Synced Stacked Play Card Hint Deck */}
         {currentCard && (
-          <section className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <section
+            data-tour="playcard-deck"
+            className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+          >
             <div className="flex items-center justify-between gap-2">
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-wider text-indigo-600">

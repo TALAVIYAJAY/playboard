@@ -151,7 +151,10 @@ export function VisualTourView({
         </div>
 
         {/* Center Stage Grid — stacks cleanly on mobile, expands on desktop */}
-        <div className="grid flex-1 items-center gap-3 p-3 sm:gap-4 sm:p-4 lg:grid-cols-12">
+        <div
+          data-tour="visual-stage"
+          className="grid flex-1 items-center gap-3 p-3 sm:gap-4 sm:p-4 lg:grid-cols-12"
+        >
           {/* Nova Pointing Avatar */}
           <div className="flex flex-col items-center lg:col-span-3">
             <div className="relative flex w-full flex-row items-center gap-3 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 px-4 py-3 text-white shadow-md lg:flex-col lg:gap-0 lg:py-4">
@@ -234,7 +237,10 @@ export function VisualTourView({
         </div>
 
         {/* Single Clear Control Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 py-2">
+        <div
+          data-tour="tour-controls"
+          className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 py-2"
+        >
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -302,7 +308,10 @@ export function VisualTourView({
           </ul>
         </div>
 
-        <div className="flex flex-col justify-between rounded-xl border border-indigo-200 bg-indigo-50/60 px-4 py-3 shadow-sm lg:col-span-6">
+        <div
+          data-tour="ask-nova"
+          className="flex flex-col justify-between rounded-xl border border-indigo-200 bg-indigo-50/60 px-4 py-3 shadow-sm lg:col-span-6"
+        >
           <div className="flex items-center justify-between gap-2">
             <p className="flex items-center gap-1.5 text-xs font-bold text-indigo-900">
               <Sparkles className="h-3.5 w-3.5 text-indigo-600" />
