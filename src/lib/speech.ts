@@ -1,79 +1,75 @@
 "use client";
 
-export interface VoiceOption {
-  name: string;
-  lang: string;
-  localService: boolean;
-  isNatural: boolean;
-}
-
-const NATURAL_KEYWORDS = ["natural", "online", "neural", "google", "samantha", "aria", "jenny", "guy", "daniel", "karen"];
-
-function scoreVoice(v: SpeechSynthesisVoice): number {
-  const lower = v.name.toLowerCase();
-  let score = 0;
-  if (lower.includes("natural") || lower.includes("neural")) score += 50;
-  if (lower.includes("online")) score += 30;
-  if (lower.includes("google")) score += 25;
-  if (lower.includes("aria") || lower.includes("jenny") || lower.includes("guy")) score += 20;
-  if (lower.includes("samantha") || lower.includes("daniel") || lower.includes("karen")) score += 15;
-  if (v.lang.toLowerCase() === "en-us") score += 10;
-  else if (v.lang.toLowerCase() === "en-gb") score += 9;
-  else if (v.lang.toLowerCase().startsWith("en")) score += 5;
-  if (lower.includes("david") || lower.includes("mark") || lower.includes("zira")) score -= 10;
-  return score;
-}
-
-export function getEnglishVoices(): VoiceOption[] {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) return [];
-  const all = window.speechSynthesis.getVoices();
-  const english = all.filter((v) => v.lang.toLowerCase().startsWith("en"));
-  const sorted = [...english].sort((a, b) => scoreVoice(b) - scoreVoice(a));
-  return sorted.map((v) => ({
-    name: v.name,
-    lang: v.lang,
-    localService: v.localService,
-    isNatural: NATURAL_KEYWORDS.some((kw) => v.name.toLowerCase().includes(kw)),
-  }));
-}
+let currentAudio: HTMLAudioElement | null = null;
+let currentObjectUrl: string | null = null;
+let activeRequestId = 0;
 
 export function stopSpeaking(): void {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-  window.speechSynthesis.cancel();
+  activeRequestId += 1;
+  if (currentAudio) {
+    currentAudio.pause();
+    currentAudio.src = "";
+    currentAudio = null;
+  }
+  if (currentObjectUrl) {
+    URL.revokeObjectURL(currentObjectUrl);
+    currentObjectUrl = null;
+  }
 }
 
 export function speakText(
   text: string,
-  preferredVoiceName?: string,
   onStart?: () => void,
   onEnd?: () => void,
 ): void {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+  const cleaned = text.trim();
+  if (typeof window === "undefined" || !cleaned) {
     onEnd?.();
     return;
   }
-  window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = "en-US";
-  utterance.rate = 0.98;
-  utterance.pitch = 1.0;
 
-  const voices = window.speechSynthesis.getVoices();
-  const selected =
-    (preferredVoiceName ? voices.find((v) => v.name === preferredVoiceName) : undefined) ||
-    voices
-      .filter((v) => v.lang.toLowerCase().startsWith("en"))
-      .sort((a, b) => scoreVoice(b) - scoreVoice(a))[0];
+  stopSpeaking();
+  const reqId = activeRequestId;
 
-  if (selected) {
-    utterance.voice = selected;
-    utterance.lang = selected.lang;
-  }
+  void (async () => {
+    try {
+      const res = await fetch("/api/py/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: cleaned }),
+      });
+      if (!res.ok) throw new Error(`TTS HTTP ${res.status}`);
+      const blob = await res.blob();
+      if (reqId !== activeRequestId) return;
 
-  utterance.onstart = () => onStart?.();
-  utterance.onend = () => onEnd?.();
-  utterance.onerror = () => onEnd?.();
-  window.speechSynthesis.speak(utterance);
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
+      currentObjectUrl = url;
+      currentAudio = audio;
+
+      audio.onplay = () => {
+        if (reqId === activeRequestId) onStart?.();
+      };
+      audio.onended = () => {
+        if (reqId === activeRequestId) {
+          stopSpeaking();
+          onEnd?.();
+        }
+      };
+      audio.onerror = () => {
+        if (reqId === activeRequestId) {
+          stopSpeaking();
+          onEnd?.();
+        }
+      };
+
+      await audio.play();
+    } catch {
+      if (reqId === activeRequestId) {
+        onEnd?.();
+      }
+    }
+  })();
 }
 
 interface SpeechRecognitionAlternativeLike {
@@ -117,7 +113,7 @@ export function startVoiceInput(
     return null;
   }
   const recognition = new RecognitionCtor();
-  recognition.lang = "en-US";
+  recognition.lang = "en-GB";
   recognition.interimResults = false;
   recognition.maxAlternatives = 1;
   recognition.onresult = (event) => {

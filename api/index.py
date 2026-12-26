@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import hashlib
+import io
 from typing import Any
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 try:
@@ -57,6 +60,15 @@ class CreateSessionRequest(BaseModel):
     total_questions: int = Field(..., ge=1, le=20)
     cards_explored: int = Field(default=0, ge=0, le=20)
     answers: list[SessionAnswer] = Field(default_factory=list)
+
+
+class TTSRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=600)
+
+
+# Single consistent cross-browser voice: gTTS United Kingdom (co.uk)
+_TTS_CACHE: dict[str, bytes] = {}
+_TTS_CACHE_MAX = 64
 
 
 def _bootstrap() -> None:
@@ -143,3 +155,33 @@ def get_session(session_id: str) -> dict[str, Any]:
     if not session:
         raise HTTPException(status_code=404, detail="Mastery report not found")
     return session
+
+
+@app.post("/api/py/tts")
+def synthesize_tts(req: TTSRequest) -> Response:
+    """Dynamic cross-browser TTS using a single United Kingdom English voice (gTTS)."""
+    clean_text = " ".join(req.text.split())
+    if not clean_text:
+        raise HTTPException(status_code=400, detail="Text is required")
+
+    cache_key = hashlib.sha256(clean_text.encode("utf-8")).hexdigest()
+    audio_bytes = _TTS_CACHE.get(cache_key)
+    if audio_bytes is None:
+        try:
+            from gtts import gTTS
+
+            buf = io.BytesIO()
+            gTTS(text=clean_text, lang="en", tld="co.uk", slow=False).write_to_fp(buf)
+            audio_bytes = buf.getvalue()
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail=f"TTS unavailable: {str(exc)[:120]}") from exc
+
+        if len(_TTS_CACHE) >= _TTS_CACHE_MAX:
+            _TTS_CACHE.pop(next(iter(_TTS_CACHE)))
+        _TTS_CACHE[cache_key] = audio_bytes
+
+    return Response(
+        content=audio_bytes,
+        media_type="audio/mpeg",
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
