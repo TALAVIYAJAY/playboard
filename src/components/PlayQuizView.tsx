@@ -46,12 +46,30 @@ export function PlayQuizView({
   onBackToTour,
 }: PlayQuizViewProps) {
   const { play_cards: playCards, exercises, quiz_summary: quizSummary } = lesson.storyboard;
+  const [questionIndex, setQuestionIndex] = useState(0);
   const [cardIndex, setCardIndex] = useState(0);
 
   useEffect(() => {
+    setQuestionIndex(0);
     setCardIndex(0);
   }, [lesson.slug]);
 
+  const goToQuestion = (idx: number) => {
+    const clamped = Math.max(0, Math.min(exercises.length - 1, idx));
+    setQuestionIndex(clamped);
+    // Automatically sync paired Play Card hint with the active question
+    if (playCards.length > 0) {
+      setCardIndex(Math.min(clamped, playCards.length - 1));
+    }
+  };
+
+  const handleReset = () => {
+    setQuestionIndex(0);
+    setCardIndex(0);
+    onResetQuiz();
+  };
+
+  const activeEx = exercises[questionIndex] || exercises[0];
   const currentCard = playCards[cardIndex] || playCards[0];
   const isCardOpened = currentCard ? exploredIds.includes(currentCard.id) : false;
 
@@ -63,10 +81,14 @@ export function PlayQuizView({
   );
   const scorePct = exercises.length > 0 ? Math.round((correctCount / exercises.length) * 100) : 0;
 
+  const chosen = activeEx ? selectedAnswers[activeEx.id] : undefined;
+  const hasAnswered = chosen !== undefined;
+  const isLastQuestion = questionIndex === exercises.length - 1;
+
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       {/* Compact 1-line Recap Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-2">
         <p className="text-xs font-medium text-slate-800 sm:text-sm">
           <strong className="text-indigo-700">Quick Recap:</strong> {quizSummary || lesson.summary}
         </p>
@@ -80,25 +102,28 @@ export function PlayQuizView({
         </button>
       </div>
 
-      {/* Exact 72% Quiz / 28% Play Cards Split */}
-      <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,72fr)_minmax(240px,28fr)]">
-        {/* LEFT — 72% Width: Mastery Quiz */}
-        <section className="flex flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+      {/* Exact 72% One-by-One Quiz / 28% Synced Play Card Hint */}
+      <div className="grid items-stretch gap-3.5 lg:grid-cols-[minmax(0,72fr)_minmax(240px,28fr)]">
+        {/* LEFT — 72% Width: One-by-One Mastery Quiz */}
+        <section className="flex min-h-[380px] flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          {/* Header */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm font-bold text-slate-900 sm:text-base">Mastery Quiz</h3>
-              <p className="text-[11px] text-slate-500">
-                Private to your tab — clears on reset or topic switch.
+              <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-600">
+                {savedSessionId
+                  ? "Quiz Complete"
+                  : `Question ${questionIndex + 1} of ${exercises.length}`}
               </p>
+              <h3 className="text-base font-bold text-slate-900">Mastery Quiz</h3>
             </div>
             <div className="flex items-center gap-2">
               <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-bold text-indigo-700">
-                {answeredCount}/{exercises.length}
+                {answeredCount}/{exercises.length} answered
               </span>
               {(answeredCount > 0 || savedSessionId) && (
                 <button
                   type="button"
-                  onClick={onResetQuiz}
+                  onClick={handleReset}
                   className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                 >
                   <RotateCcw className="h-3 w-3" />
@@ -109,17 +134,17 @@ export function PlayQuizView({
           </div>
 
           {savedSessionId ? (
-            <div className="mt-4 flex flex-1 flex-col justify-center rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 p-5 text-white shadow-md">
+            <div className="my-4 flex flex-1 flex-col justify-center rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 p-6 text-white shadow-md">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <Award className="h-9 w-9 text-amber-300" />
+                  <Award className="h-10 w-10 text-amber-300" />
                   <div>
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-indigo-100">
                       Completed
                     </p>
                     <p className="text-3xl font-extrabold leading-none">{scorePct}%</p>
                     <p className="mt-1 text-xs text-indigo-100">
-                      {correctCount}/{exercises.length} correct
+                      {correctCount}/{exercises.length} correct · Private to your session
                     </p>
                   </div>
                 </div>
@@ -132,7 +157,7 @@ export function PlayQuizView({
                   </Link>
                   <button
                     type="button"
-                    onClick={onResetQuiz}
+                    onClick={handleReset}
                     className="inline-flex items-center gap-1 rounded-xl bg-white/15 px-3.5 py-2 text-xs font-semibold text-white ring-1 ring-white/30 hover:bg-white/25"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
@@ -151,96 +176,143 @@ export function PlayQuizView({
               )}
             </div>
           ) : (
-            <div className="mt-3 flex flex-1 flex-col justify-between gap-3">
-              <div className="grid gap-3 md:grid-cols-2">
-                {exercises.map((ex, qIdx) => {
-                  const chosen = selectedAnswers[ex.id];
-                  const hasAnswered = chosen !== undefined;
-                  return (
-                    <div
-                      key={ex.id}
-                      className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5"
-                    >
-                      <p className="text-xs font-bold text-slate-900 sm:text-sm">
-                        Q{qIdx + 1}. {ex.question}
-                      </p>
-                      <div className="mt-2.5 space-y-1.5">
-                        {ex.options.map((opt, optIdx) => {
-                          const isSelected = chosen === optIdx;
-                          const isRight = optIdx === ex.correct_index;
-                          let cls =
-                            "border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/40";
-                          if (hasAnswered) {
-                            if (isRight) {
-                              cls = "border-emerald-400 bg-emerald-50 text-emerald-900";
-                            } else if (isSelected && !isRight) {
-                              cls = "border-rose-400 bg-rose-50 text-rose-900";
-                            } else {
-                              cls = "border-slate-200 bg-white/60 text-slate-400";
-                            }
-                          }
-
-                          return (
-                            <button
-                              key={`${ex.id}-${optIdx}`}
-                              type="button"
-                              disabled={hasAnswered}
-                              onClick={() => onAnswerSelect(ex, optIdx)}
-                              className={`flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left text-xs font-medium transition ${cls}`}
-                            >
-                              <span>{opt}</span>
-                              {hasAnswered && isRight && (
-                                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                              )}
-                              {hasAnswered && isSelected && !isRight && (
-                                <XCircle className="h-3.5 w-3.5 shrink-0 text-rose-600" />
-                              )}
-                            </button>
-                          );
-                        })}
-                      </div>
-                      {hasAnswered && (
-                        <p className="mt-2 text-[11px] leading-snug text-slate-600">
-                          {ex.explanation}
-                        </p>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-
-              {allAnswered && (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3">
-                  <p className="text-sm font-extrabold text-slate-900">
-                    Score: {scorePct}%{" "}
-                    <span className="text-xs font-semibold text-indigo-700">
-                      ({correctCount}/{exercises.length} correct)
-                    </span>
+            activeEx && (
+              <>
+                {/* Active Question Body */}
+                <div className="my-4 flex-1">
+                  <p className="text-base font-bold leading-snug text-slate-900 sm:text-lg">
+                    {activeEx.question}
                   </p>
+
+                  <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+                    {activeEx.options.map((opt, optIdx) => {
+                      const isSelected = chosen === optIdx;
+                      const isRight = optIdx === activeEx.correct_index;
+                      let cls =
+                        "border-slate-200 bg-slate-50/70 text-slate-800 hover:border-indigo-400 hover:bg-indigo-50/50";
+                      if (hasAnswered) {
+                        if (isRight) {
+                          cls = "border-emerald-500 bg-emerald-50 text-emerald-900 ring-2 ring-emerald-100";
+                        } else if (isSelected && !isRight) {
+                          cls = "border-rose-400 bg-rose-50 text-rose-900 ring-2 ring-rose-100";
+                        } else {
+                          cls = "border-slate-200 bg-white/60 text-slate-400";
+                        }
+                      }
+
+                      return (
+                        <button
+                          key={`${activeEx.id}-${optIdx}`}
+                          type="button"
+                          disabled={hasAnswered}
+                          onClick={() => onAnswerSelect(activeEx, optIdx)}
+                          className={`flex min-h-[54px] w-full items-center justify-between gap-2 rounded-xl border-2 px-4 py-3 text-left text-sm font-medium transition ${cls}`}
+                        >
+                          <span>{opt}</span>
+                          {hasAnswered && isRight && (
+                            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                          )}
+                          {hasAnswered && isSelected && !isRight && (
+                            <XCircle className="h-4 w-4 shrink-0 text-rose-600" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {hasAnswered && (
+                    <div
+                      className={`mt-3 rounded-xl border px-3.5 py-2.5 text-xs leading-relaxed ${
+                        chosen === activeEx.correct_index
+                          ? "border-emerald-200 bg-emerald-50/70 text-emerald-900"
+                          : "border-amber-200 bg-amber-50/70 text-amber-900"
+                      }`}
+                    >
+                      <strong>{chosen === activeEx.correct_index ? "Correct! " : "Good try: "}</strong>
+                      {activeEx.explanation}
+                    </div>
+                  )}
+                </div>
+
+                {/* One-by-One Question Navigation */}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
                   <button
                     type="button"
-                    onClick={onSaveReport}
-                    disabled={savingSession}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-indigo-500 disabled:opacity-70"
+                    onClick={() => goToQuestion(questionIndex - 1)}
+                    disabled={questionIndex === 0}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
                   >
-                    {savingSession && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                    {savingSession ? "Generating Coach Note..." : "Finish & Get AI Coach Note"}
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                    Prev Question
                   </button>
+
+                  {/* Question Progress Dots */}
+                  <div className="flex items-center gap-1.5">
+                    {exercises.map((ex, idx) => {
+                      const ans = selectedAnswers[ex.id];
+                      const active = idx === questionIndex;
+                      const dotCls =
+                        ans === undefined
+                          ? active
+                            ? "w-6 bg-indigo-600"
+                            : "w-2.5 bg-slate-200 hover:bg-slate-300"
+                          : ans === ex.correct_index
+                            ? active
+                              ? "w-6 bg-emerald-600"
+                              : "w-2.5 bg-emerald-400"
+                            : active
+                              ? "w-6 bg-rose-500"
+                              : "w-2.5 bg-rose-300";
+                      return (
+                        <button
+                          key={ex.id}
+                          type="button"
+                          onClick={() => goToQuestion(idx)}
+                          aria-label={`Question ${idx + 1}`}
+                          className={`h-2.5 rounded-full transition-all ${dotCls}`}
+                        />
+                      );
+                    })}
+                  </div>
+
+                  {allAnswered ? (
+                    <button
+                      type="button"
+                      onClick={onSaveReport}
+                      disabled={savingSession}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-indigo-500 disabled:opacity-70"
+                    >
+                      {savingSession && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                      {savingSession ? "Generating Coach Note..." : "Finish & Get AI Coach Note"}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => goToQuestion(questionIndex + 1)}
+                      disabled={isLastQuestion}
+                      className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-40"
+                    >
+                      Next Question
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                 </div>
-              )}
-            </div>
+              </>
+            )
           )}
         </section>
 
-        {/* RIGHT — 28% Width: Compact Stacked Play Cards Deck */}
+        {/* RIGHT — 28% Width: Synced Stacked Play Card Hint Deck */}
         {currentCard && (
           <section className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">Play Cards</h3>
-                <p className="text-[11px] text-slate-500">
-                  {cardIndex + 1} / {playCards.length} · {exploredIds.length} revealed
+                <p className="text-[10px] font-bold uppercase tracking-wider text-indigo-600">
+                  Synced Hint Card
                 </p>
+                <h3 className="text-sm font-bold text-slate-900">
+                  Play Card {cardIndex + 1}/{playCards.length}
+                </h3>
               </div>
               <div className="flex items-center gap-1">
                 {playCards.map((c, idx) => (
@@ -267,10 +339,10 @@ export function PlayQuizView({
               <button
                 type="button"
                 onClick={() => onCardClick(currentCard)}
-                className={`relative z-10 flex h-full min-h-[190px] w-full flex-col justify-between rounded-xl border-2 p-4 text-left shadow-sm transition ${
+                className={`relative z-10 flex h-full min-h-[210px] w-full flex-col justify-between rounded-xl border-2 p-4 text-left shadow-sm transition ${
                   isCardOpened
                     ? "border-indigo-500 bg-white"
-                    : "border-slate-300 bg-gradient-to-br from-white to-indigo-50/40 hover:border-indigo-400"
+                    : "border-slate-300 bg-gradient-to-br from-white to-indigo-50/50 hover:border-indigo-400"
                 }`}
               >
                 <div>
@@ -292,8 +364,8 @@ export function PlayQuizView({
                       {currentCard.detail}
                     </p>
                   ) : (
-                    <p className="mt-4 text-[11px] font-bold uppercase tracking-wide text-indigo-600">
-                      Tap to reveal →
+                    <p className="mt-5 text-[11px] font-bold uppercase tracking-wide text-indigo-600">
+                      Need a hint? Tap card →
                     </p>
                   )}
                 </div>
