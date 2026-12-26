@@ -1,11 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import {
   AlertTriangle,
   ArrowLeft,
-  Award,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -81,11 +79,6 @@ export function PlayQuizView({
     .filter((v): v is string => v !== null);
   const answeredCount = attemptedLabels.length;
   const allAnswered = exercises.length > 0 && answeredCount === exercises.length;
-  const correctCount = exercises.reduce(
-    (acc, ex) => acc + (selectedAnswers[ex.id] === ex.correct_index ? 1 : 0),
-    0,
-  );
-  const scorePct = exercises.length > 0 ? Math.round((correctCount / exercises.length) * 100) : 0;
 
   const chosen = activeEx ? selectedAnswers[activeEx.id] : undefined;
   const hasAnswered = chosen !== undefined;
@@ -119,9 +112,7 @@ export function PlayQuizView({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-600">
-                {savedSessionId
-                  ? "Quiz Complete"
-                  : `Question ${questionIndex + 1} of ${exercises.length}`}
+                {`Question ${questionIndex + 1} of ${exercises.length}`}
               </p>
               <h3 className="text-base font-bold text-slate-900">Mastery Quiz</h3>
             </div>
@@ -145,51 +136,8 @@ export function PlayQuizView({
             </div>
           </div>
 
-          {savedSessionId ? (
-            <div className="my-4 flex flex-1 flex-col justify-center rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 p-6 text-white shadow-md">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <Award className="h-10 w-10 text-amber-300" />
-                  <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-indigo-100">
-                      Completed
-                    </p>
-                    <p className="text-3xl font-extrabold leading-none">{scorePct}%</p>
-                    <p className="mt-1 text-xs text-indigo-100">
-                      {correctCount}/{exercises.length} correct · Private to your session
-                    </p>
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Link
-                    href={`/report/${savedSessionId}`}
-                    className="inline-flex items-center rounded-xl bg-white px-4 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-50"
-                  >
-                    Open Report →
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={handleReset}
-                    className="inline-flex items-center gap-1 rounded-xl bg-white/15 px-3.5 py-2 text-xs font-semibold text-white ring-1 ring-white/30 hover:bg-white/25"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    Start Fresh
-                  </button>
-                </div>
-              </div>
-              {savedCoachNote && (
-                <div className="mt-4 rounded-xl bg-white/15 p-3.5 text-xs leading-relaxed text-white sm:text-sm">
-                  <p className="mb-1 flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-amber-200">
-                    <Sparkles className="h-3.5 w-3.5" />
-                    AI Mistake Coach
-                  </p>
-                  <p>{savedCoachNote}</p>
-                </div>
-              )}
-            </div>
-          ) : (
-            activeEx && (
-              <>
+          {activeEx && (
+            <>
                 {/* Active Question Body */}
                 <div className="my-4 flex-1">
                   <p className="text-base font-bold leading-snug text-slate-900 sm:text-lg">
@@ -329,7 +277,6 @@ export function PlayQuizView({
                   )}
                 </div>
               </>
-            )
           )}
         </section>
 

@@ -251,12 +251,9 @@ export default function StudioPage() {
       });
       if (!res.ok) throw new Error("Failed to save report");
       const saved = (await res.json()) as { id: string; coach_note?: string };
-      setSavedSessionId(saved.id);
-      setSavedCoachNote(saved.coach_note || null);
       router.push(`/report/${saved.id}`);
     } catch (err) {
       setApiNotice(err instanceof Error ? err.message : "Could not save mastery report");
-    } finally {
       setSavingSession(false);
     }
   };
