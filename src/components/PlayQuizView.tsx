@@ -119,9 +119,12 @@ export function PlayQuizView({
               </p>
               <h3 className="text-base font-bold text-slate-900">Mastery Quiz</h3>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-bold text-indigo-700">
-                {answeredCount}/{exercises.length} answered
+                {answeredCount} Attempted
+              </span>
+              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-600">
+                {Math.max(0, exercises.length - answeredCount)} Not Attempted
               </span>
               {(answeredCount > 0 || savedSessionId) && (
                 <button
