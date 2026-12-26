@@ -147,7 +147,14 @@ export default function StudioPage() {
         const data = (await res.json()) as { lessons: LessonSummary[] };
         const sorted = data.lessons || [];
         setLessons(sorted);
-        const preferred = sorted.find((l) => l.slug === "python-lists") || sorted[0];
+        const topicParam =
+          typeof window !== "undefined"
+            ? new URLSearchParams(window.location.search).get("topic")
+            : null;
+        const preferred =
+          (topicParam ? sorted.find((l) => l.slug === topicParam) : undefined) ||
+          sorted.find((l) => l.slug === "python-lists") ||
+          sorted[0];
         if (preferred) {
           await loadLessonBySlug(preferred.slug);
         } else {

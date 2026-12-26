@@ -108,6 +108,22 @@ export interface SessionAnswer {
   is_correct: boolean;
 }
 
+export interface CoachBonusQuestion {
+  question: string;
+  options: string[];
+  correct_index: number;
+  explanation: string;
+}
+
+export interface CoachBrief {
+  diagnosis: string;
+  memory_hook: string;
+  next_topic_slug: string;
+  next_topic_title: string;
+  next_topic_reason: string;
+  bonus_question: CoachBonusQuestion;
+}
+
 export interface MasterySession {
   id: string;
   lesson_slug: string;
@@ -120,6 +136,7 @@ export interface MasterySession {
   cards_explored: number;
   answers: SessionAnswer[];
   coach_note?: string;
+  coach_brief?: CoachBrief | null;
   coach_source?: string;
   created_at: string;
 }

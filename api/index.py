@@ -17,7 +17,7 @@ try:
     from .gemini_service import (
         GEMINI_MODEL,
         answer_step_question,
-        generate_coach_note,
+        generate_coach_brief,
         is_gemini_configured,
     )
     from .seed_data import SEED_LESSONS
@@ -26,7 +26,7 @@ except ImportError:
     from gemini_service import (
         GEMINI_MODEL,
         answer_step_question,
-        generate_coach_note,
+        generate_coach_brief,
         is_gemini_configured,
     )
     from seed_data import SEED_LESSONS
@@ -167,25 +167,44 @@ def ask_tutor(req: AskTutorRequest) -> dict[str, Any]:
 
 @app.post("/api/py/sessions")
 def create_session(req: CreateSessionRequest) -> dict[str, Any]:
+    import json
+
     _bootstrap()
     payload = req.model_dump()
-    coach_note, coach_source = generate_coach_note(
+    brief, coach_source = generate_coach_brief(
+        lesson_slug=req.lesson_slug,
         lesson_title=req.lesson_title,
         score=req.score,
         answers=payload["answers"],
     )
-    payload["coach_note"] = coach_note
+    # Persist full JSON brief inside coach_note column (backward-compatible)
+    payload["coach_note"] = json.dumps(brief, ensure_ascii=False)
     saved = db.save_session(payload)
+    saved["coach_brief"] = brief
+    saved["coach_note"] = brief["diagnosis"]
     saved["coach_source"] = coach_source
     return saved
 
 
 @app.get("/api/py/sessions/{session_id}")
 def get_session(session_id: str) -> dict[str, Any]:
+    import json
+
     _bootstrap()
     session = db.get_session(session_id)
     if not session:
         raise HTTPException(status_code=404, detail="Mastery report not found")
+
+    raw_note = session.get("coach_note") or ""
+    if isinstance(raw_note, str) and raw_note.strip().startswith("{"):
+        try:
+            brief = json.loads(raw_note)
+            session["coach_brief"] = brief
+            session["coach_note"] = brief.get("diagnosis", "")
+        except Exception:
+            session["coach_brief"] = None
+    else:
+        session["coach_brief"] = None
     return session
 
 
