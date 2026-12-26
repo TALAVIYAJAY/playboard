@@ -30,6 +30,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+GEMINI_MODEL = "gemini-3.1-flash-lite"
 _schema_ready = False
 
 
@@ -91,7 +92,6 @@ def check_database() -> dict[str, Any]:
 def health() -> dict[str, Any]:
     db_status = check_database()
     gemini_key = (os.getenv("GEMINI_API_KEY") or "").strip()
-    gemini_model = (os.getenv("GEMINI_MODEL") or "gemini-3.1-flash-lite").strip()
     return {
         "status": "ok",
         "service": "playboard-api",
@@ -99,6 +99,6 @@ def health() -> dict[str, Any]:
         "database": db_status,
         "gemini": {
             "configured": bool(gemini_key),
-            "model": gemini_model,
+            "model": GEMINI_MODEL,
         },
     }

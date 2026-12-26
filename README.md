@@ -29,7 +29,6 @@ Built for the **Agora Edtech Sprint (HCM) / VisionTech Hackathon**.
 | :--- | :--- |
 | `GEMINI_API_KEY` | Google AI Studio API key (server-side only) |
 | `DATABASE_URL` | Neon Serverless Postgres connection string (auto-injected by Vercel Storage) |
-| `GEMINI_MODEL` | Optional model override (default: `gemini-3.1-flash-lite`) |
 
 ## Third-Party Acknowledgments
 - [Next.js](https://nextjs.org/) & [React](https://react.dev/)
