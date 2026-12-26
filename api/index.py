@@ -1,22 +1,25 @@
-import os
-from pathlib import Path
+"""PlayBoard FastAPI Backend — Unified Vercel Serverless & Local SQLite."""
+
+from __future__ import annotations
+
 from typing import Any
 
-import psycopg
-from dotenv import load_dotenv
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
 
-# Load .env.local for local development (Vercel injects env vars automatically)
-_root = Path(__file__).resolve().parent.parent
-if (_root / ".env.local").exists():
-    load_dotenv(_root / ".env.local", override=False)
-elif (_root / ".env").exists():
-    load_dotenv(_root / ".env", override=False)
+try:
+    from . import db
+    from .gemini_service import GEMINI_MODEL, generate_storyboard_lesson, is_gemini_configured, slugify_topic
+    from .seed_data import SEED_LESSONS
+except ImportError:
+    import db
+    from gemini_service import GEMINI_MODEL, generate_storyboard_lesson, is_gemini_configured, slugify_topic
+    from seed_data import SEED_LESSONS
 
 app = FastAPI(
     title="PlayBoard API",
-    version="0.1.0",
+    version="1.0.0",
     description="Interactive AI Whiteboard, Tutor Avatar & Play-Card Learning Engine",
     docs_url="/api/py/docs",
     openapi_url="/api/py/openapi.json",
@@ -30,75 +33,113 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-GEMINI_MODEL = "gemini-3.1-flash-lite"
-_schema_ready = False
+
+class GenerateLessonRequest(BaseModel):
+    topic: str = Field(..., min_length=2, max_length=120)
+    language: str = Field(default="en", pattern="^(en|vi|hi)$")
 
 
-def get_database_url() -> str:
-    return (os.getenv("DATABASE_URL") or os.getenv("POSTGRES_URL") or "").strip()
+class SessionAnswer(BaseModel):
+    question_id: str
+    question: str
+    selected_option: str
+    correct_option: str
+    is_correct: bool
 
 
-def ensure_schema(conn: psycopg.Connection[Any]) -> None:
-    """Create starter PlayBoard tables idempotently on first DB connection."""
-    global _schema_ready
-    if _schema_ready:
-        return
-    with conn.cursor() as cur:
-        cur.execute(
-            """
-            CREATE TABLE IF NOT EXISTS pb_lessons (
-                id SERIAL PRIMARY KEY,
-                slug TEXT UNIQUE NOT NULL,
-                title TEXT NOT NULL,
-                subject TEXT NOT NULL DEFAULT 'Computer Science',
-                language TEXT NOT NULL DEFAULT 'en',
-                storyboard JSONB NOT NULL DEFAULT '{}'::jsonb,
-                is_seeded BOOLEAN NOT NULL DEFAULT FALSE,
-                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-            );
-            """
-        )
-    conn.commit()
-    _schema_ready = True
+class CreateSessionRequest(BaseModel):
+    lesson_slug: str = Field(..., min_length=1, max_length=80)
+    lesson_title: str = Field(..., min_length=1, max_length=120)
+    learner_name: str = Field(default="Guest Learner", max_length=60)
+    language: str = Field(default="en", pattern="^(en|vi|hi)$")
+    score: int = Field(..., ge=0, le=100)
+    correct_count: int = Field(..., ge=0, le=20)
+    total_questions: int = Field(..., ge=1, le=20)
+    cards_explored: int = Field(default=0, ge=0, le=20)
+    answers: list[SessionAnswer] = Field(default_factory=list)
 
 
-def check_database() -> dict[str, Any]:
-    db_url = get_database_url()
-    if not db_url:
-        return {"configured": False, "connected": False, "lesson_count": 0, "error": None}
-    try:
-        with psycopg.connect(db_url, connect_timeout=5) as conn:
-            ensure_schema(conn)
-            with conn.cursor() as cur:
-                cur.execute("SELECT COUNT(*) FROM pb_lessons;")
-                row = cur.fetchone()
-                lesson_count = int(row[0]) if row else 0
-        return {
-            "configured": True,
-            "connected": True,
-            "lesson_count": lesson_count,
-            "error": None,
-        }
-    except Exception as exc:
-        return {
-            "configured": True,
-            "connected": False,
-            "lesson_count": 0,
-            "error": str(exc)[:200],
-        }
+def _bootstrap() -> None:
+    db.ensure_initialized(SEED_LESSONS)
 
 
 @app.get("/api/py/health")
 def health() -> dict[str, Any]:
-    db_status = check_database()
-    gemini_key = (os.getenv("GEMINI_API_KEY") or "").strip()
+    db_info: dict[str, Any] = {
+        "engine": db.get_engine_name(),
+        "configured": True,
+        "connected": False,
+        "lesson_count": 0,
+        "session_count": 0,
+        "error": None,
+    }
+    try:
+        _bootstrap()
+        stats = db.get_stats()
+        db_info["connected"] = True
+        db_info["lesson_count"] = stats["lesson_count"]
+        db_info["session_count"] = stats["session_count"]
+    except Exception as exc:
+        db_info["error"] = str(exc)[:200]
+
     return {
         "status": "ok",
         "service": "playboard-api",
-        "version": "0.1.0",
-        "database": db_status,
+        "version": "1.0.0",
+        "database": db_info,
         "gemini": {
-            "configured": bool(gemini_key),
+            "configured": is_gemini_configured(),
             "model": GEMINI_MODEL,
         },
     }
+
+
+@app.get("/api/py/stats")
+def stats() -> dict[str, Any]:
+    _bootstrap()
+    return db.get_stats()
+
+
+@app.get("/api/py/lessons")
+def list_lessons() -> dict[str, Any]:
+    _bootstrap()
+    lessons = db.list_lessons()
+    return {"lessons": lessons, "total": len(lessons)}
+
+
+@app.get("/api/py/lessons/{slug}")
+def get_lesson(slug: str) -> dict[str, Any]:
+    _bootstrap()
+    lesson = db.get_lesson(slug)
+    if not lesson:
+        raise HTTPException(status_code=404, detail="Lesson not found")
+    return lesson
+
+
+@app.post("/api/py/lessons/generate")
+def generate_lesson(req: GenerateLessonRequest) -> dict[str, Any]:
+    _bootstrap()
+    slug = slugify_topic(req.topic, req.language)
+    existing = db.get_lesson(slug)
+    if existing:
+        return {"lesson": existing, "cached": True, "source": existing["source"]}
+
+    lesson_data, source = generate_storyboard_lesson(req.topic, req.language)
+    saved = db.save_lesson(lesson_data, source=source)
+    return {"lesson": saved, "cached": False, "source": source}
+
+
+@app.post("/api/py/sessions")
+def create_session(req: CreateSessionRequest) -> dict[str, Any]:
+    _bootstrap()
+    saved = db.save_session(req.model_dump())
+    return saved
+
+
+@app.get("/api/py/sessions/{session_id}")
+def get_session(session_id: str) -> dict[str, Any]:
+    _bootstrap()
+    session = db.get_session(session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail="Mastery report not found")
+    return session

@@ -1,0 +1,118 @@
+export type LanguageCode = "en" | "vi" | "hi";
+
+export type AvatarMood = "explaining" | "thinking" | "cheering" | "curious" | "warning";
+
+export type AvatarPersonaId = "nova" | "atlas" | "milo";
+
+export interface ArrayVisual {
+  type: "array";
+  title: string;
+  items: string[];
+  highlights?: number[];
+  pointers?: Record<string, string>;
+  badge?: string;
+}
+
+export interface FlowNode {
+  id: string;
+  label: string;
+  sub?: string;
+}
+
+export interface FlowVisual {
+  type: "flow";
+  title: string;
+  nodes: FlowNode[];
+  active_index: number;
+  arrow_label?: string;
+  badge?: string;
+}
+
+export interface CompareBar {
+  label: string;
+  value: number;
+  note?: string;
+  accent?: "indigo" | "emerald" | "amber" | "rose";
+}
+
+export interface CompareVisual {
+  type: "compare";
+  title: string;
+  bars: CompareBar[];
+  badge?: string;
+}
+
+export type StepVisual = ArrayVisual | FlowVisual | CompareVisual;
+
+export interface BoardStep {
+  id: number;
+  label: string;
+  operation: string;
+  narration: string;
+  avatar_mood: AvatarMood;
+  visual: StepVisual;
+}
+
+export interface PlayCard {
+  id: string;
+  kind: "analogy" | "mistake" | "tip";
+  title: string;
+  prompt: string;
+  detail: string;
+  avatar_mood: AvatarMood;
+}
+
+export interface Exercise {
+  id: string;
+  question: string;
+  options: string[];
+  correct_index: number;
+  explanation: string;
+}
+
+export interface Storyboard {
+  intro: string;
+  code_snippet?: string;
+  steps: BoardStep[];
+  play_cards: PlayCard[];
+  exercises: Exercise[];
+}
+
+export interface LessonSummary {
+  slug: string;
+  title: string;
+  subject: string;
+  mode: "array" | "flow" | "compare";
+  language: LanguageCode;
+  difficulty: string;
+  summary: string;
+  is_seeded: boolean;
+  source: string;
+  created_at: string;
+}
+
+export interface Lesson extends LessonSummary {
+  storyboard: Storyboard;
+}
+
+export interface SessionAnswer {
+  question_id: string;
+  question: string;
+  selected_option: string;
+  correct_option: string;
+  is_correct: boolean;
+}
+
+export interface MasterySession {
+  id: string;
+  lesson_slug: string;
+  lesson_title: string;
+  learner_name: string;
+  language: LanguageCode;
+  score: number;
+  correct_count: number;
+  total_questions: number;
+  cards_explored: number;
+  answers: SessionAnswer[];
+  created_at: string;
+}
