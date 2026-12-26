@@ -22,12 +22,10 @@ interface HealthResponse {
     configured: boolean;
     connected: boolean;
     lesson_count: number;
-    session_count: number;
     error: string | null;
   };
   gemini: {
     configured: boolean;
-    model: string;
   };
 }
 
@@ -64,7 +62,7 @@ export default function StatusPage() {
           System &amp; Integration Status
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Automatically uses <strong>SQLite</strong> locally and <strong>Neon Postgres</strong> on Vercel.
+          Live health status for backend services, database, and AI engine.
         </p>
 
         <section className="mt-6 grid gap-4 sm:grid-cols-3">
@@ -97,7 +95,7 @@ export default function StatusPage() {
               {loading
                 ? "Checking..."
                 : health?.database.connected
-                  ? `${health.database.engine} · ${health.database.lesson_count} lessons · ${health.database.session_count} reports`
+                  ? `${health.database.engine} · ${health.database.lesson_count} lessons`
                   : health?.database.error || "Not connected"}
             </p>
           </div>
@@ -106,7 +104,7 @@ export default function StatusPage() {
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-2 text-sm font-semibold text-slate-700">
                 <Sparkles className="h-4 w-4 text-amber-500" />
-                Gemini API
+                AI Engine
               </span>
               <Badge loading={loading} ok={Boolean(health?.gemini.configured)} />
             </div>
@@ -114,8 +112,8 @@ export default function StatusPage() {
               {loading
                 ? "Checking..."
                 : health?.gemini.configured
-                  ? `Ready (${health.gemini.model})`
-                  : "Fallback mode (no GEMINI_API_KEY)"}
+                  ? "Ready"
+                  : "Fallback mode active"}
             </p>
           </div>
         </section>

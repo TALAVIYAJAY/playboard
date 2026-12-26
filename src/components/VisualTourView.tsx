@@ -318,7 +318,7 @@ export function VisualTourView({
               Ask Nova About Step {stepIndex + 1}
             </h3>
             <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-indigo-700 ring-1 ring-indigo-200">
-              Private · Gemini AI
+              Private · AI Tutor
             </span>
           </div>
           <p className="mt-1 text-xs text-slate-600">

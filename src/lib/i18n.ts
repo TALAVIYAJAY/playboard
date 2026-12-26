@@ -5,7 +5,6 @@ export const UI_STRINGS: Record<
   {
     tagline: string;
     studio: string;
-    pricing: string;
     status: string;
     askPlaceholder: string;
     generateBtn: string;
@@ -28,7 +27,6 @@ export const UI_STRINGS: Record<
   en: {
     tagline: "Animated AI Whiteboard · Tutor Avatar · Play Cards",
     studio: "Studio",
-    pricing: "Pricing",
     status: "Status",
     askPlaceholder: "Ask any topic (e.g. Recursion, Photosynthesis, JWT Auth)...",
     generateBtn: "Animate Lesson",

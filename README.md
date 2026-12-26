@@ -15,7 +15,6 @@ Built for the **Agora Edtech Sprint (HCM) / VisionTech Hackathon**.
   - **`POST /api/py/tutor/ask`** — Private contextual Q&A about the exact whiteboard step (*Explain Simpler*, *Common Trap?*).
   - **`POST /api/py/sessions`** — Generates a personalized **AI Mistake Coach** diagnosis stored inside the learner's own `/report/[id]`.
 - **Consistent Cross-Browser Voice:** Dynamic `gTTS` (**United Kingdom**, `tld="co.uk"`) via `/api/py/tts` with in-memory SHA-256 caching — identical natural voice across Chrome, Edge, Safari, Firefox, and mobile.
-- **Built-In Business Model:** Visit `/pricing` for the B2C Freemium (\$0 / \$9/mo) + B2B Schools/LMS Plugin (\$2/student/semester) strategy.
 
 ## Tech Stack
 - **Frontend:** Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS v4, Lucide Icons

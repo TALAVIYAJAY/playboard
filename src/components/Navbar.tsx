@@ -17,7 +17,6 @@ export function Navbar({ language = "en" }: NavbarProps) {
 
   const navLinks = [
     { href: "/", label: t.studio },
-    { href: "/pricing", label: t.pricing },
     { href: "/status", label: t.status },
   ];
 
