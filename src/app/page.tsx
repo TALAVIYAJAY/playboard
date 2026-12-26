@@ -206,9 +206,9 @@ export default function StudioPage() {
     <div className="min-h-screen bg-slate-50">
       <Navbar />
 
-      <main className="mx-auto max-w-7xl px-4 py-3 sm:px-6">
+      <main className="mx-auto max-w-7xl px-4 py-2 sm:px-6">
         {/* Compact Top Control Bar: Collapsible Library + 2-Tab Switcher on 1 Line */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-3.5 py-2 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 shadow-sm">
           {/* Collapsible Library Toggle */}
           <button
             type="button"
@@ -320,7 +320,7 @@ export default function StudioPage() {
         )}
 
         {/* Main Viewport Stage */}
-        <div className="mt-3">
+        <div className="mt-2">
           {loadingLesson ? (
             <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white py-20 text-slate-500">
               <Loader2 className="h-7 w-7 animate-spin text-indigo-600" />
