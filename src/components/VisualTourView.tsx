@@ -7,73 +7,36 @@ import {
   ChevronLeft,
   ChevronRight,
   Loader2,
-  Pause,
   Play,
   Send,
   Sparkles,
-  Volume2,
-  VolumeX,
+  Square,
 } from "lucide-react";
 
-import { AvatarMood, AvatarPersonaId, BoardStep, Lesson, StepVisual } from "@/types/storyboard";
-
-const PERSONAS: Record<
-  AvatarPersonaId,
-  { name: string; role: string; bg: string; skin: string; hair: string }
-> = {
-  nova: {
-    name: "Nova",
-    role: "Visual Mentor",
-    bg: "from-indigo-600 to-violet-600",
-    skin: "#fde6c4",
-    hair: "#1e1b4b",
-  },
-  atlas: {
-    name: "Atlas",
-    role: "Exam Coach",
-    bg: "from-emerald-600 to-teal-600",
-    skin: "#f3cfb0",
-    hair: "#0f172a",
-  },
-  milo: {
-    name: "Milo",
-    role: "Simple Guide",
-    bg: "from-amber-500 to-orange-500",
-    skin: "#e8be9e",
-    hair: "#451a03",
-  },
-};
+import { AvatarMood, BoardStep, Lesson, StepVisual } from "@/types/storyboard";
 
 interface VisualTourViewProps {
   lesson: Lesson;
-  persona: AvatarPersonaId;
-  onPersonaChange: (id: AvatarPersonaId) => void;
   stepIndex: number;
-  isPlaying: boolean;
-  voiceEnabled: boolean;
   speaking: boolean;
   tutorMessage: string;
   tutorMood: AvatarMood;
   onSelectStep: (idx: number) => void;
-  onTogglePlay: () => void;
-  onToggleVoice: () => void;
+  onPlayVoice: () => void;
+  onStopVoice: () => void;
   onTutorReply: (answer: string, mood: AvatarMood) => void;
   onContinueToQuiz: () => void;
 }
 
 export function VisualTourView({
   lesson,
-  persona,
-  onPersonaChange,
   stepIndex,
-  isPlaying,
-  voiceEnabled,
   speaking,
   tutorMessage,
   tutorMood,
   onSelectStep,
-  onTogglePlay,
-  onToggleVoice,
+  onPlayVoice,
+  onStopVoice,
   onTutorReply,
   onContinueToQuiz,
 }: VisualTourViewProps) {
@@ -82,7 +45,6 @@ export function VisualTourView({
 
   const steps = lesson.storyboard.steps;
   const step = steps[stepIndex] || steps[0];
-  const cfg = PERSONAS[persona];
   const progressPct = Math.round(((stepIndex + 1) / Math.max(1, steps.length)) * 100);
 
   const askTutor = async (textToAsk: string) => {
@@ -106,7 +68,10 @@ export function VisualTourView({
       onTutorReply(data.answer, "explaining");
       setQuestion("");
     } catch {
-      onTutorReply("Try re-reading the highlighted step on the board — I'm right here if you want to ask again!", "curious");
+      onTutorReply(
+        "Try re-reading the highlighted step on the board — I'm right here if you want to ask again!",
+        "curious",
+      );
     } finally {
       setAsking(false);
     }
@@ -133,38 +98,27 @@ export function VisualTourView({
             </h2>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Persona selector */}
-            <div className="flex items-center rounded-lg bg-slate-100 p-0.5">
-              {(Object.keys(PERSONAS) as AvatarPersonaId[]).map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => onPersonaChange(id)}
-                  className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
-                    persona === id
-                      ? "bg-white text-slate-900 shadow-sm"
-                      : "text-slate-500 hover:text-slate-800"
-                  }`}
-                >
-                  {PERSONAS[id].name}
-                </button>
-              ))}
-            </div>
-
-            <button
-              type="button"
-              onClick={onToggleVoice}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                voiceEnabled
-                  ? "bg-indigo-600 text-white hover:bg-indigo-500"
-                  : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-              }`}
-            >
-              {voiceEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
-              {voiceEnabled ? "UK Voice On" : "UK Voice Off"}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={speaking ? onStopVoice : onPlayVoice}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold shadow-sm transition ${
+              speaking
+                ? "bg-rose-600 text-white hover:bg-rose-500"
+                : "bg-indigo-600 text-white hover:bg-indigo-500"
+            }`}
+          >
+            {speaking ? (
+              <>
+                <Square className="h-3.5 w-3.5 fill-current" />
+                Stop Voice
+              </>
+            ) : (
+              <>
+                <Play className="h-3.5 w-3.5 fill-current" />
+                Play Explanation
+              </>
+            )}
+          </button>
         </div>
 
         {/* Smooth tour progress bar */}
@@ -176,7 +130,7 @@ export function VisualTourView({
         </div>
       </div>
 
-      {/* Wide Vertical Whiteboard Stage with Pointing Avatar + Animated Arrow */}
+      {/* Wide Vertical Whiteboard Stage with Pointing Nova Avatar + Animated Arrow */}
       <section
         className="relative overflow-hidden rounded-3xl border border-slate-200 shadow-md"
         style={{
@@ -186,11 +140,9 @@ export function VisualTourView({
         }}
       >
         <div className="grid items-center gap-6 p-6 sm:p-10 lg:grid-cols-12">
-          {/* Avatar Presenter Column (Points Right Into the Board!) */}
+          {/* Nova Avatar Column (Points Right Into the Board!) */}
           <div className="flex flex-col items-center lg:col-span-4">
-            <div
-              className={`relative flex flex-col items-center rounded-3xl bg-gradient-to-br ${cfg.bg} px-8 py-6 text-white shadow-lg`}
-            >
+            <div className="relative flex flex-col items-center rounded-3xl bg-gradient-to-br from-indigo-600 to-violet-600 px-8 py-6 text-white shadow-lg">
               {speaking && (
                 <span className="absolute h-32 w-32 animate-ping rounded-full bg-white/25" />
               )}
@@ -200,19 +152,12 @@ export function VisualTourView({
                   tutorMood === "cheering" ? "-translate-y-1 scale-105" : ""
                 } ${speaking ? "animate-bounce" : ""}`}
                 style={speaking ? { animationDuration: "1.4s" } : undefined}
-                aria-label={`${cfg.name} pointing at whiteboard`}
+                aria-label="Nova pointing at whiteboard"
               >
                 <circle cx="60" cy="60" r="54" fill="rgba(255,255,255,0.16)" />
                 <path d="M26 106 C26 84, 94 84, 94 106 Z" fill="rgba(255,255,255,0.92)" />
-                <circle cx="60" cy="56" r="30" fill={cfg.skin} />
-                <path d="M30 52 C30 28, 90 28, 90 52 C84 40, 36 40, 30 52 Z" fill={cfg.hair} />
-                {persona === "atlas" && (
-                  <g stroke="#0f172a" strokeWidth="2.5" fill="none">
-                    <rect x="41" y="50" width="15" height="10" rx="3" />
-                    <rect x="64" y="50" width="15" height="10" rx="3" />
-                    <line x1="56" y1="55" x2="64" y2="55" />
-                  </g>
-                )}
+                <circle cx="60" cy="56" r="30" fill="#fde6c4" />
+                <path d="M30 52 C30 28, 90 28, 90 52 C84 40, 36 40, 30 52 Z" fill="#1e1b4b" />
                 <circle cx="49" cy="55" r={tutorMood === "warning" ? 3.8 : 3.2} fill="#0f172a" />
                 <circle cx="71" cy="55" r={tutorMood === "warning" ? 3.8 : 3.2} fill="#0f172a" />
                 <circle cx="50.2" cy="53.8" r="1" fill="#ffffff" />
@@ -222,9 +167,21 @@ export function VisualTourView({
                 ) : tutorMood === "cheering" ? (
                   <path d="M49 67 Q60 79 71 67 Z" fill="#be123c" />
                 ) : tutorMood === "warning" ? (
-                  <path d="M51 73 Q60 66 69 73" stroke="#0f172a" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+                  <path
+                    d="M51 73 Q60 66 69 73"
+                    stroke="#0f172a"
+                    strokeWidth="2.6"
+                    fill="none"
+                    strokeLinecap="round"
+                  />
                 ) : (
-                  <path d="M50 68 Q60 76 70 68" stroke="#0f172a" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+                  <path
+                    d="M50 68 Q60 76 70 68"
+                    stroke="#0f172a"
+                    strokeWidth="2.6"
+                    fill="none"
+                    strokeLinecap="round"
+                  />
                 )}
                 {/* Pointing hand toward whiteboard */}
                 <path
@@ -235,9 +192,9 @@ export function VisualTourView({
                 />
                 <circle cx="112" cy="74" r="5" fill="#fde68a" />
               </svg>
-              <p className="relative z-10 mt-1 text-base font-bold">{cfg.name}</p>
+              <p className="relative z-10 mt-1 text-base font-bold">Nova</p>
               <p className="relative z-10 text-xs text-white/80">
-                {speaking ? "● Explaining aloud..." : cfg.role}
+                {speaking ? "● Speaking (UK Voice)..." : "AI Visual Tutor"}
               </p>
 
               {/* Animated pointing arrow bridging Avatar → Whiteboard */}
@@ -268,7 +225,7 @@ export function VisualTourView({
             </div>
 
             {/* Big Visual Stage */}
-            <div className="mt-5 min-h-[260px] rounded-2xl bg-white/95 p-6 shadow-sm ring-1 ring-slate-200 sm:p-8 flex flex-col justify-center">
+            <div className="mt-5 flex min-h-[260px] flex-col justify-center rounded-2xl bg-white/95 p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
               <TourVisual visual={step.visual} />
             </div>
 
@@ -283,7 +240,7 @@ export function VisualTourView({
           </div>
         </div>
 
-        {/* Tour Navigation Bar */}
+        {/* Step Navigation Bar (No Auto-Play) */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-white px-6 py-4">
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -295,14 +252,27 @@ export function VisualTourView({
               <ChevronLeft className="h-4 w-4" />
               Prev Step
             </button>
+
             <button
               type="button"
-              onClick={onTogglePlay}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-500"
+              onClick={speaking ? onStopVoice : onPlayVoice}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-5 py-2 text-xs font-bold text-white shadow-sm transition ${
+                speaking ? "bg-rose-600 hover:bg-rose-500" : "bg-indigo-600 hover:bg-indigo-500"
+              }`}
             >
-              {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-              {isPlaying ? "Pause Tour" : "Auto-Play Tour"}
+              {speaking ? (
+                <>
+                  <Square className="h-3.5 w-3.5 fill-current" />
+                  Stop
+                </>
+              ) : (
+                <>
+                  <Play className="h-3.5 w-3.5 fill-current" />
+                  Play Step {stepIndex + 1}
+                </>
+              )}
             </button>
+
             <button
               type="button"
               onClick={() => onSelectStep(Math.min(steps.length - 1, stepIndex + 1))}
@@ -325,9 +295,8 @@ export function VisualTourView({
         </div>
       </section>
 
-      {/* Bottom Row: Key Takeaways Summary (Preloaded) + Private Ask Tutor AI */}
+      {/* Bottom Row: Key Takeaways Summary (Preloaded) + Private Ask Nova AI */}
       <div className="grid gap-6 lg:grid-cols-12">
-        {/* Preloaded Tour Summary (0 API calls) */}
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-6">
           <h3 className="text-sm font-bold uppercase tracking-wide text-slate-500">
             Key Takeaways Summary
@@ -342,19 +311,18 @@ export function VisualTourView({
           </ul>
         </div>
 
-        {/* Private Contextual AI Question Box (Gemini 3.1 Flash-Lite) */}
         <div className="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-6 shadow-sm lg:col-span-6">
           <div className="flex items-center justify-between gap-2">
             <h3 className="flex items-center gap-1.5 text-sm font-bold text-indigo-900">
               <Sparkles className="h-4 w-4 text-indigo-600" />
-              Ask {cfg.name} About Step {stepIndex + 1}
+              Ask Nova About Step {stepIndex + 1}
             </h3>
             <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-indigo-700 ring-1 ring-indigo-200">
               Private · Gemini AI
             </span>
           </div>
           <p className="mt-1 text-xs text-slate-600">
-            Confused by this step? Your question is answered privately — never changes the public catalog.
+            Confused by this step? Answers are private to your screen and never affect other users.
           </p>
 
           <form onSubmit={handleSubmit} className="mt-3 flex gap-2">
@@ -466,14 +434,17 @@ function TourVisual({ visual }: { visual: StepVisual }) {
                 </div>
                 {idx < visual.nodes.length - 1 && (
                   <div className="hidden flex-col items-center sm:flex">
-                    {visual.arrow_label && idx === Math.min(visual.active_index, visual.nodes.length - 2) && (
-                      <span className="mb-1 rounded-full bg-indigo-600 px-2 py-0.5 text-[10px] font-bold text-white shadow-sm">
-                        {visual.arrow_label}
-                      </span>
-                    )}
+                    {visual.arrow_label &&
+                      idx === Math.min(visual.active_index, visual.nodes.length - 2) && (
+                        <span className="mb-1 rounded-full bg-indigo-600 px-2 py-0.5 text-[10px] font-bold text-white shadow-sm">
+                          {visual.arrow_label}
+                        </span>
+                      )}
                     <ArrowRight
                       className={`h-6 w-6 transition-transform ${
-                        idx <= visual.active_index ? "translate-x-0.5 text-indigo-600" : "text-slate-300"
+                        idx <= visual.active_index
+                          ? "translate-x-0.5 text-indigo-600"
+                          : "text-slate-300"
                       }`}
                     />
                   </div>

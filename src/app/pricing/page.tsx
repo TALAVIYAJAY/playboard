@@ -30,7 +30,7 @@ const TIERS = [
     features: [
       "Unlimited custom Gemini storyboard lessons",
       "Save & share unlimited Mastery Reports",
-      "All 3 tutor personas (Nova, Atlas, Milo)",
+      "Nova visual tutor with UK gTTS voice",
       "Priority lesson caching & PDF exports",
     ],
     cta: "Start Pro Trial",

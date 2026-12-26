@@ -9,7 +9,6 @@ import { VisualTourView } from "@/components/VisualTourView";
 import { speakText, stopSpeaking } from "@/lib/speech";
 import {
   AvatarMood,
-  AvatarPersonaId,
   Exercise,
   Lesson,
   LessonSummary,
@@ -20,7 +19,6 @@ import {
 type SectionTab = "tour" | "quiz";
 
 export default function StudioPage() {
-  const [persona, setPersona] = useState<AvatarPersonaId>("nova");
   const [activeTab, setActiveTab] = useState<SectionTab>("tour");
   const [subjectFilter, setSubjectFilter] = useState<string>("All");
 
@@ -30,15 +28,14 @@ export default function StudioPage() {
   const [apiNotice, setApiNotice] = useState<string | null>(null);
 
   const [stepIndex, setStepIndex] = useState(0);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [voiceEnabled, setVoiceEnabled] = useState(false);
   const [speaking, setSpeaking] = useState(false);
 
   const [tutorMood, setTutorMood] = useState<AvatarMood>("explaining");
   const [tutorMessage, setTutorMessage] = useState(
-    "Pick any topic below to start a guided visual tour!",
+    "Pick any topic below and press Play Explanation to hear Nova explain it!",
   );
 
+  // Strictly private to this browser tab — resets cleanly on quiz reset or topic change
   const [exploredIds, setExploredIds] = useState<string[]>([]);
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, number>>({});
   const [savingSession, setSavingSession] = useState(false);
@@ -55,21 +52,27 @@ export default function StudioPage() {
     return lessons.filter((l) => l.subject === subjectFilter);
   }, [lessons, subjectFilter]);
 
-  const resetLessonState = useCallback((lesson: Lesson) => {
-    stopSpeaking();
-    setSpeaking(false);
-    setActiveLesson(lesson);
-    setActiveTab("tour");
-    setStepIndex(0);
-    setIsPlaying(false);
-    setExploredIds([]);
+  const clearQuizState = useCallback(() => {
     setSelectedAnswers({});
     setSavedSessionId(null);
     setSavedCoachNote(null);
-    const firstStep = lesson.storyboard.steps[0];
-    setTutorMood(firstStep?.avatar_mood || "explaining");
-    setTutorMessage(firstStep?.narration || lesson.storyboard.intro);
   }, []);
+
+  const resetLessonState = useCallback(
+    (lesson: Lesson) => {
+      stopSpeaking();
+      setSpeaking(false);
+      setActiveLesson(lesson);
+      setActiveTab("tour");
+      setStepIndex(0);
+      setExploredIds([]);
+      clearQuizState();
+      const firstStep = lesson.storyboard.steps[0];
+      setTutorMood(firstStep?.avatar_mood || "explaining");
+      setTutorMessage(firstStep?.narration || lesson.storyboard.intro);
+    },
+    [clearQuizState],
+  );
 
   const loadLessonBySlug = useCallback(
     async (slug: string) => {
@@ -116,61 +119,35 @@ export default function StudioPage() {
     return () => stopSpeaking();
   }, [loadLessonBySlug]);
 
-  const speakIfEnabled = useCallback(
-    (text: string) => {
-      if (!voiceEnabled) return;
-      speakText(
-        text,
-        () => setSpeaking(true),
-        () => setSpeaking(false),
-      );
-    },
-    [voiceEnabled],
-  );
+  const playVoiceNow = useCallback((text: string) => {
+    speakText(
+      text,
+      () => setSpeaking(true),
+      () => setSpeaking(false),
+    );
+  }, []);
+
+  const handleStopVoice = useCallback(() => {
+    stopSpeaking();
+    setSpeaking(false);
+  }, []);
 
   const handleSelectStep = useCallback(
     (idx: number) => {
       if (!activeLesson) return;
       const step = activeLesson.storyboard.steps[idx];
       if (!step) return;
+      handleStopVoice();
       setStepIndex(idx);
       setTutorMood(step.avatar_mood);
       setTutorMessage(step.narration);
-      speakIfEnabled(step.narration);
     },
-    [activeLesson, speakIfEnabled],
+    [activeLesson, handleStopVoice],
   );
 
-  // Auto-play timer for Guided Visual Tour
-  useEffect(() => {
-    if (!isPlaying || !activeLesson || activeTab !== "tour") return;
-    const total = activeLesson.storyboard.steps.length;
-    const timer = window.setInterval(() => {
-      setStepIndex((prev) => {
-        const next = prev + 1;
-        if (next >= total) {
-          setIsPlaying(false);
-          return prev;
-        }
-        const step = activeLesson.storyboard.steps[next];
-        if (step) {
-          setTutorMood(step.avatar_mood);
-          setTutorMessage(step.narration);
-          speakIfEnabled(step.narration);
-        }
-        return next;
-      });
-    }, 3800);
-    return () => window.clearInterval(timer);
-  }, [isPlaying, activeLesson, activeTab, speakIfEnabled]);
-
   const handleSwitchTab = (tab: SectionTab) => {
+    handleStopVoice();
     setActiveTab(tab);
-    if (tab !== "tour") {
-      setIsPlaying(false);
-      stopSpeaking();
-      setSpeaking(false);
-    }
   };
 
   const handleCardClick = (card: PlayCard) => {
@@ -230,7 +207,7 @@ export default function StudioPage() {
       <Navbar />
 
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-        {/* Curated Read-Only Catalog (Zero cross-user pollution) */}
+        {/* Curated Read-Only Catalog */}
         <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
@@ -323,7 +300,7 @@ export default function StudioPage() {
 
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
               <Sparkles className="h-3.5 w-3.5" />
-              Preloaded · Instant Switching (0 LLM Calls)
+              Preloaded · Private Per-Browser Session
             </span>
           </div>
         )}
@@ -339,37 +316,21 @@ export default function StudioPage() {
             activeTab === "tour" ? (
               <VisualTourView
                 lesson={activeLesson}
-                persona={persona}
-                onPersonaChange={setPersona}
                 stepIndex={stepIndex}
-                isPlaying={isPlaying}
-                voiceEnabled={voiceEnabled}
                 speaking={speaking}
                 tutorMessage={tutorMessage}
                 tutorMood={tutorMood}
                 onSelectStep={handleSelectStep}
-                onTogglePlay={() => setIsPlaying((p) => !p)}
-                onToggleVoice={() => {
-                  if (voiceEnabled) {
-                    stopSpeaking();
-                    setSpeaking(false);
-                    setVoiceEnabled(false);
-                  } else {
-                    setVoiceEnabled(true);
-                    const step = activeLesson.storyboard.steps[stepIndex];
-                    if (step) {
-                      speakText(
-                        step.narration,
-                        () => setSpeaking(true),
-                        () => setSpeaking(false),
-                      );
-                    }
-                  }
+                onPlayVoice={() => {
+                  const step = activeLesson.storyboard.steps[stepIndex];
+                  const textToSpeak = tutorMessage || step?.narration || "";
+                  if (textToSpeak) playVoiceNow(textToSpeak);
                 }}
+                onStopVoice={handleStopVoice}
                 onTutorReply={(answer, mood) => {
                   setTutorMood(mood);
                   setTutorMessage(answer);
-                  speakIfEnabled(answer);
+                  playVoiceNow(answer);
                 }}
                 onContinueToQuiz={() => handleSwitchTab("quiz")}
               />
@@ -384,6 +345,7 @@ export default function StudioPage() {
                 onCardClick={handleCardClick}
                 onAnswerSelect={handleAnswerSelect}
                 onSaveReport={() => void handleSaveReport()}
+                onResetQuiz={clearQuizState}
                 onBackToTour={() => handleSwitchTab("tour")}
               />
             )

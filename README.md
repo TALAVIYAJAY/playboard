@@ -8,8 +8,8 @@ Built for the **Agora Edtech Sprint (HCM) / VisionTech Hackathon**.
 
 ## What Makes PlayBoard v2 Stand Out
 - **Zero-Clutter 2-Section Experience:**
-  1. **Section 1 — Guided Visual Tour (Default):** Wide, spacious whiteboard stage with animated Array, Flowchart, and Comparison visuals, a reactive SVG tutor avatar (**Nova**, **Atlas**, **Milo**) pointing with an animated arrow, auto-play progress bar, **UK English `gTTS` voice**, and preloaded **Key Takeaways** summary.
-  2. **Section 2 — Play Cards & Quiz:** Full-width **Quick Recap**, clickable **Analogy / Mistake / Tip** Play Cards, clean **Mastery Quiz**, and immutable **Proof-of-Mastery Report** (`/report/[id]`).
+  1. **Section 1 — Visual Tour (Default):** Wide, spacious whiteboard stage with animated Array, Flowchart, and Comparison visuals, the **Nova** SVG tutor avatar pointing with an animated arrow, manual step controls, **Play Explanation** (UK English `gTTS` voice starts immediately), and preloaded **Key Takeaways** summary.
+  2. **Section 2 — Play Cards & Quiz:** Stacked **one-by-one Play Cards deck** (Prev/Next + tap to reveal), private **Mastery Quiz** with **Reset Quiz**, and immutable **Proof-of-Mastery Report** (`/report/[id]`).
 - **100% Preloaded Catalog (Zero Cross-User Pollution, Zero Login):** 10 curated topics across **5 subjects** (*Python, Algorithms, Backend, Databases, Economics*) load in **0ms** and switch between sections with **0 LLM API calls**. Nothing one user does ever alters another user's library.
 - **Smart, Targeted Gemini AI (10x Lower Quota Burn):** Instead of re-generating textbook definitions, **`gemini-3.1-flash-lite`** is saved strictly for personalized coaching:
   - **`POST /api/py/tutor/ask`** — Private contextual Q&A about the exact whiteboard step (*Explain Simpler*, *Common Trap?*).

@@ -2,7 +2,7 @@ export type LanguageCode = "en";
 
 export type AvatarMood = "explaining" | "thinking" | "cheering" | "curious" | "warning";
 
-export type AvatarPersonaId = "nova" | "atlas" | "milo";
+export type AvatarPersonaId = "nova";
 
 export interface ArrayVisual {
   type: "array";
