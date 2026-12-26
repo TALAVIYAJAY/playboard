@@ -73,7 +73,13 @@ export function PlayQuizView({
   const currentCard = playCards[cardIndex] || playCards[0];
   const isCardOpened = currentCard ? exploredIds.includes(currentCard.id) : false;
 
-  const answeredCount = Object.keys(selectedAnswers).length;
+  const attemptedLabels = exercises
+    .map((ex, idx) => (selectedAnswers[ex.id] !== undefined ? `Q${idx + 1}` : null))
+    .filter((v): v is string => v !== null);
+  const notAttemptedLabels = exercises
+    .map((ex, idx) => (selectedAnswers[ex.id] === undefined ? `Q${idx + 1}` : null))
+    .filter((v): v is string => v !== null);
+  const answeredCount = attemptedLabels.length;
   const allAnswered = exercises.length > 0 && answeredCount === exercises.length;
   const correctCount = exercises.reduce(
     (acc, ex) => acc + (selectedAnswers[ex.id] === ex.correct_index ? 1 : 0),
@@ -121,10 +127,10 @@ export function PlayQuizView({
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-bold text-indigo-700">
-                {answeredCount} Attempted
+                Attempted: {attemptedLabels.length > 0 ? attemptedLabels.join(", ") : "None"}
               </span>
               <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-600">
-                {Math.max(0, exercises.length - answeredCount)} Not Attempted
+                Not Attempted: {notAttemptedLabels.length > 0 ? notAttemptedLabels.join(", ") : "None"}
               </span>
               {(answeredCount > 0 || savedSessionId) && (
                 <button
