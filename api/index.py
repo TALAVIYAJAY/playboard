@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import re
 from typing import Any
 
 from fastapi import FastAPI, HTTPException
@@ -188,6 +189,29 @@ def get_session(session_id: str) -> dict[str, Any]:
     return session
 
 
+def _normalize_for_tts(text: str) -> str:
+    """Prevent gTTS from expanding code terms like pop(1) -> 'population 1'."""
+    replacements = [
+        (r"\bpop\s*\(\s*(\d+)\s*\)", r"pop \1"),
+        (r"\bpop\s*\(\s*\)", "pop method"),
+        (r"\bappend\s*\(\s*([^)]*)\s*\)", r"append \1"),
+        (r"\bdict\b", "dictionary"),
+        (r"\barr\b", "array"),
+        (r"\blen\s*\(", "length of ("),
+        (r"\bO\(1\)", "constant time"),
+        (r"\bO\(n\)", "linear time"),
+        (r"\bO\(log n\)", "log n time"),
+        (r"\bSQL\b", "S Q L"),
+        (r"\bJWT\b", "J W T"),
+        (r"\bAPI\b", "A P I"),
+        (r"\bHTTP\b", "H T T P"),
+    ]
+    out = text
+    for pattern, repl in replacements:
+        out = re.sub(pattern, repl, out, flags=re.IGNORECASE)
+    return out
+
+
 @app.post("/api/py/tts")
 def synthesize_tts(req: TTSRequest) -> Response:
     """Dynamic cross-browser TTS using a single United Kingdom English voice (gTTS)."""
@@ -195,14 +219,15 @@ def synthesize_tts(req: TTSRequest) -> Response:
     if not clean_text:
         raise HTTPException(status_code=400, detail="Text is required")
 
-    cache_key = hashlib.sha256(clean_text.encode("utf-8")).hexdigest()
+    spoken_text = _normalize_for_tts(clean_text)
+    cache_key = hashlib.sha256(spoken_text.encode("utf-8")).hexdigest()
     audio_bytes = _TTS_CACHE.get(cache_key)
     if audio_bytes is None:
         try:
             from gtts import gTTS
 
             buf = io.BytesIO()
-            gTTS(text=clean_text, lang="en", tld="co.uk", slow=False).write_to_fp(buf)
+            gTTS(text=spoken_text, lang="en", tld="co.uk", slow=False).write_to_fp(buf)
             audio_bytes = buf.getvalue()
         except Exception as exc:
             raise HTTPException(status_code=503, detail=f"TTS unavailable: {str(exc)[:120]}") from exc
