@@ -249,31 +249,43 @@ export function PlayQuizView({
                     Prev Question
                   </button>
 
-                  {/* Question Progress Dots */}
-                  <div className="flex items-center gap-1.5">
+                  {/* Clickable Numbered Question Status Pills (jump directly!) */}
+                  <div className="flex flex-wrap items-center justify-center gap-1.5">
                     {exercises.map((ex, idx) => {
                       const ans = selectedAnswers[ex.id];
                       const active = idx === questionIndex;
-                      const dotCls =
+                      const isCorrect = ans !== undefined && ans === ex.correct_index;
+                      const isWrong = ans !== undefined && ans !== ex.correct_index;
+                      const pillCls =
                         ans === undefined
                           ? active
-                            ? "w-6 bg-indigo-600"
-                            : "w-2.5 bg-slate-200 hover:bg-slate-300"
-                          : ans === ex.correct_index
+                            ? "border-indigo-600 bg-indigo-600 text-white"
+                            : "border-slate-200 bg-slate-50 text-slate-600 hover:border-indigo-300 hover:text-indigo-700"
+                          : isCorrect
                             ? active
-                              ? "w-6 bg-emerald-600"
-                              : "w-2.5 bg-emerald-400"
+                              ? "border-emerald-600 bg-emerald-600 text-white ring-2 ring-emerald-200"
+                              : "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
                             : active
-                              ? "w-6 bg-rose-500"
-                              : "w-2.5 bg-rose-300";
+                              ? "border-rose-500 bg-rose-500 text-white ring-2 ring-rose-200"
+                              : "border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100";
                       return (
                         <button
                           key={ex.id}
                           type="button"
                           onClick={() => goToQuestion(idx)}
-                          aria-label={`Question ${idx + 1}`}
-                          className={`h-2.5 rounded-full transition-all ${dotCls}`}
-                        />
+                          title={
+                            ans === undefined
+                              ? `Q${idx + 1}: Not answered`
+                              : isCorrect
+                                ? `Q${idx + 1}: Correct`
+                                : `Q${idx + 1}: Answered`
+                          }
+                          className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${pillCls}`}
+                        >
+                          Q{idx + 1}
+                          {isCorrect && <span aria-hidden="true">✓</span>}
+                          {isWrong && <span aria-hidden="true">✕</span>}
+                        </button>
                       );
                     })}
                   </div>
