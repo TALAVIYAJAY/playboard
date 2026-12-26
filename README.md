@@ -8,7 +8,7 @@ Built for the **Agora Edtech Sprint (HCM) / VisionTech Hackathon**.
 - **Frontend:** Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS v4, Lucide Icons
 - **Backend:** FastAPI (`/api/py/*`), Pydantic, `psycopg` (PostgreSQL), `google-genai`
 - **Database:** Neon Serverless Postgres (auto-migrating schema)
-- **AI:** Google Gemini API (`gemini-2.5-flash` stateless REST + Neon caching for high concurrency)
+- **AI:** Google Gemini API (`gemini-3.1-flash-lite` stateless REST + Neon caching for high concurrency)
 - **Hosting:** Unified Vercel deployment (`vercel.json` routes `/api/py/*` → `api/index.py`)
 
 ## Local Setup
@@ -29,7 +29,7 @@ Built for the **Agora Edtech Sprint (HCM) / VisionTech Hackathon**.
 | :--- | :--- |
 | `GEMINI_API_KEY` | Google AI Studio API key (server-side only) |
 | `DATABASE_URL` | Neon Serverless Postgres connection string (auto-injected by Vercel Storage) |
-| `GEMINI_MODEL` | Optional model override (default: `gemini-2.5-flash`) |
+| `GEMINI_MODEL` | Optional model override (default: `gemini-3.1-flash-lite`) |
 
 ## Third-Party Acknowledgments
 - [Next.js](https://nextjs.org/) & [React](https://react.dev/)
