@@ -36,7 +36,7 @@ app.add_middleware(
 
 class GenerateLessonRequest(BaseModel):
     topic: str = Field(..., min_length=2, max_length=120)
-    language: str = Field(default="en", pattern="^(en|vi|hi)$")
+    language: str = Field(default="en", pattern="^en$")
 
 
 class SessionAnswer(BaseModel):
@@ -51,7 +51,7 @@ class CreateSessionRequest(BaseModel):
     lesson_slug: str = Field(..., min_length=1, max_length=80)
     lesson_title: str = Field(..., min_length=1, max_length=120)
     learner_name: str = Field(default="Guest Learner", max_length=60)
-    language: str = Field(default="en", pattern="^(en|vi|hi)$")
+    language: str = Field(default="en", pattern="^en$")
     score: int = Field(..., ge=0, le=100)
     correct_count: int = Field(..., ge=0, le=20)
     total_questions: int = Field(..., ge=1, le=20)

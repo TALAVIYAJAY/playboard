@@ -11,8 +11,6 @@ GEMINI_MODEL = "gemini-3.1-flash-lite"
 
 LANGUAGE_LABELS = {
     "en": "English",
-    "vi": "Vietnamese (Tiếng Việt)",
-    "hi": "Hindi (हिन्दी)",
 }
 
 

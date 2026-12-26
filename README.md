@@ -8,10 +8,9 @@ Built for the **Agora Edtech Sprint (HCM) / VisionTech Hackathon**.
 
 ## Why PlayBoard Stands Out
 - **Animated Whiteboard Studio:** Visualizes concepts as animated **Array/List boxes** (`Python Lists`, `Binary Search`), **Flowcharts** (`REST APIs & HTTP`), and **Comparison Meters** (`SQL INNER JOIN`, `Supply & Demand`) — synced with step-by-step narration and Auto-Play controls.
-- **Predefined Reactive SVG Tutor Avatar:** Switch between **Nova** (Friendly Mentor), **Atlas** (Exam Coach), and **Milo** (ELI5 Buddy). The avatar reacts live to concepts, hints, and quiz answers, with optional zero-cost **browser speech synthesis (`speechSynthesis`)**.
+- **Predefined Reactive SVG Tutor Avatar:** Switch between **Nova** (Friendly Mentor), **Atlas** (Exam Coach), and **Milo** (ELI5 Buddy). The avatar reacts live to concepts, hints, and quiz answers, with a **smart English Voice Picker** (ranks Natural/Neural voices first + live **Test** preview button, \$0 unlimited concurrency).
 - **Interactive Play Cards & Quizzes:** Clickable **Real-Life Analogy**, **Common Mistake**, and **Pro Tip** cards + multiple-choice mastery checks that save a shareable **Proof-of-Mastery Report** (`/report/[id]`).
 - **Limit-Proof AI Architecture:** 5 hero demos are pre-seeded in DB (**0 API calls**). Custom topics use **1 stateless `gemini-3.1-flash-lite` call**, cache the JSON storyboard permanently in the database, and fall back deterministically if a key is missing or rate-limited — zero Gemini Live WebSocket concurrency bottlenecks!
-- **Multilingual Ready:** Instant **English (`EN`)**, **Vietnamese (`VI`)**, and **Hindi (`HI`)** UI and lesson generation.
 - **Commercial Model Built In:** Visit `/pricing` for the B2C Freemium (\$0/\$9/mo) + B2B Schools/LMS Plugin (\$2/student/semester) monetization strategy and unit economics.
 
 ## Tech Stack

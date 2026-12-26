@@ -8,7 +8,7 @@ import { PlayCardsDeck } from "@/components/PlayCardsDeck";
 import { TutorAvatar } from "@/components/TutorAvatar";
 import { Whiteboard } from "@/components/Whiteboard";
 import { UI_STRINGS } from "@/lib/i18n";
-import { speakText, startVoiceInput, stopSpeaking } from "@/lib/speech";
+import { getEnglishVoices, speakText, startVoiceInput, stopSpeaking, VoiceOption } from "@/lib/speech";
 import {
   AvatarMood,
   AvatarPersonaId,
@@ -21,8 +21,10 @@ import {
 } from "@/types/storyboard";
 
 export default function StudioPage() {
-  const [language, setLanguage] = useState<LanguageCode>("en");
+  const language: LanguageCode = "en";
   const [persona, setPersona] = useState<AvatarPersonaId>("nova");
+  const [voices, setVoices] = useState<VoiceOption[]>([]);
+  const [selectedVoice, setSelectedVoice] = useState("");
   const [lessons, setLessons] = useState<LessonSummary[]>([]);
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
   const [loadingLesson, setLoadingLesson] = useState(true);
@@ -103,6 +105,20 @@ export default function StudioPage() {
     return () => stopSpeaking();
   }, [loadLessonBySlug]);
 
+  useEffect(() => {
+    const loadVoices = () => {
+      const list = getEnglishVoices();
+      setVoices(list);
+      setSelectedVoice((prev) => (prev && list.some((v) => v.name === prev) ? prev : list[0]?.name || ""));
+    };
+    loadVoices();
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.addEventListener("voiceschanged", loadVoices);
+      return () => window.speechSynthesis.removeEventListener("voiceschanged", loadVoices);
+    }
+    return undefined;
+  }, []);
+
   // Sync tutor narration & optional browser speech on step change
   const handleSelectStep = useCallback(
     (idx: number) => {
@@ -115,13 +131,13 @@ export default function StudioPage() {
       if (voiceEnabled) {
         speakText(
           step.narration,
-          language,
+          selectedVoice,
           () => setSpeaking(true),
           () => setSpeaking(false),
         );
       }
     },
-    [activeLesson, language, voiceEnabled],
+    [activeLesson, selectedVoice, voiceEnabled],
   );
 
   // Auto-play timer for whiteboard steps
@@ -142,7 +158,7 @@ export default function StudioPage() {
           if (voiceEnabled) {
             speakText(
               step.narration,
-              language,
+              selectedVoice,
               () => setSpeaking(true),
               () => setSpeaking(false),
             );
@@ -152,7 +168,7 @@ export default function StudioPage() {
       });
     }, 3400);
     return () => window.clearInterval(timer);
-  }, [isPlaying, activeLesson, voiceEnabled, language]);
+  }, [isPlaying, activeLesson, voiceEnabled, selectedVoice]);
 
   const handleGenerate = async (e: FormEvent) => {
     e.preventDefault();
@@ -199,7 +215,6 @@ export default function StudioPage() {
     }
     setListening(true);
     startVoiceInput(
-      language,
       (transcript) => setTopicInput(transcript),
       () => setListening(false),
     );
@@ -212,7 +227,7 @@ export default function StudioPage() {
     if (voiceEnabled) {
       speakText(
         card.detail,
-        language,
+        selectedVoice,
         () => setSpeaking(true),
         () => setSpeaking(false),
       );
@@ -231,7 +246,7 @@ export default function StudioPage() {
     if (voiceEnabled) {
       speakText(
         message,
-        language,
+        selectedVoice,
         () => setSpeaking(true),
         () => setSpeaking(false),
       );
@@ -283,7 +298,7 @@ export default function StudioPage() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <Navbar language={language} onLanguageChange={setLanguage} />
+      <Navbar language={language} />
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
         {/* Custom Topic Generator Bar */}
@@ -376,6 +391,25 @@ export default function StudioPage() {
                 mood={avatarMood}
                 speaking={speaking}
                 message={avatarMessage}
+                voices={voices}
+                selectedVoice={selectedVoice}
+                onVoiceChange={(name) => {
+                  setSelectedVoice(name);
+                  speakText(
+                    avatarMessage,
+                    name,
+                    () => setSpeaking(true),
+                    () => setSpeaking(false),
+                  );
+                }}
+                onPreviewVoice={(name) => {
+                  speakText(
+                    `Hi! I am your PlayBoard tutor. Let's visualize ${activeLesson.title} together.`,
+                    name,
+                    () => setSpeaking(true),
+                    () => setSpeaking(false),
+                  );
+                }}
               />
               <div className="mt-3 flex flex-wrap gap-2">
                 <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
@@ -410,7 +444,7 @@ export default function StudioPage() {
                     if (step) {
                       speakText(
                         step.narration,
-                        language,
+                        selectedVoice,
                         () => setSpeaking(true),
                         () => setSpeaking(false),
                       );

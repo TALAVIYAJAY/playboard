@@ -1,5 +1,8 @@
 "use client";
 
+import { Play } from "lucide-react";
+
+import { VoiceOption } from "@/lib/speech";
 import { AvatarMood, AvatarPersonaId } from "@/types/storyboard";
 
 const PERSONAS: Record<
@@ -46,6 +49,10 @@ interface TutorAvatarProps {
   mood: AvatarMood;
   speaking: boolean;
   message: string;
+  voices: VoiceOption[];
+  selectedVoice: string;
+  onVoiceChange: (name: string) => void;
+  onPreviewVoice: (name: string) => void;
 }
 
 export function TutorAvatar({
@@ -54,6 +61,10 @@ export function TutorAvatar({
   mood,
   speaking,
   message,
+  voices,
+  selectedVoice,
+  onVoiceChange,
+  onPreviewVoice,
 }: TutorAvatarProps) {
   const cfg = PERSONAS[persona];
   const moodCfg = MOOD_LABEL[mood];
@@ -170,6 +181,41 @@ export function TutorAvatar({
       <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-sm leading-relaxed text-slate-700">
         “{message}”
       </div>
+
+      {/* Browser Voice Selector & Audition Button */}
+      {voices.length > 0 && (
+        <div className="mt-3 rounded-xl border border-slate-200 bg-white p-3">
+          <div className="flex items-center justify-between gap-2">
+            <label
+              htmlFor="tutor-voice-select"
+              className="text-[11px] font-semibold uppercase tracking-wide text-slate-500"
+            >
+              Tutor Voice ({voices.length})
+            </label>
+            <button
+              type="button"
+              onClick={() => onPreviewVoice(selectedVoice)}
+              className="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 transition hover:bg-indigo-100"
+            >
+              <Play className="h-3 w-3" />
+              Test
+            </button>
+          </div>
+          <select
+            id="tutor-voice-select"
+            value={selectedVoice}
+            onChange={(e) => onVoiceChange(e.target.value)}
+            className="mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none"
+          >
+            {voices.map((v) => (
+              <option key={v.name} value={v.name}>
+                {v.isNatural ? "★ " : ""}
+                {v.name} ({v.lang})
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
     </div>
   );
 }

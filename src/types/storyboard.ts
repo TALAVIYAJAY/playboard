@@ -1,4 +1,4 @@
-export type LanguageCode = "en" | "vi" | "hi";
+export type LanguageCode = "en";
 
 export type AvatarMood = "explaining" | "thinking" | "cheering" | "curious" | "warning";
 

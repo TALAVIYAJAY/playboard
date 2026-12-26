@@ -14,8 +14,8 @@ const TIERS = [
     features: [
       "All curated hero whiteboard lessons",
       "5 custom AI whiteboard lessons / month",
-      "Reactive SVG tutor + browser voice",
-      "English, Vietnamese & Hindi UI",
+      "Reactive SVG tutor + voice selector",
+      "Shareable Proof-of-Mastery reports",
     ],
     cta: "Try Free in Studio",
     href: "/",

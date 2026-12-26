@@ -9,16 +9,9 @@ import { LanguageCode } from "@/types/storyboard";
 
 interface NavbarProps {
   language?: LanguageCode;
-  onLanguageChange?: (lang: LanguageCode) => void;
 }
 
-const LANG_OPTIONS: Array<{ code: LanguageCode; label: string }> = [
-  { code: "en", label: "EN" },
-  { code: "vi", label: "VI" },
-  { code: "hi", label: "HI" },
-];
-
-export function Navbar({ language = "en", onLanguageChange }: NavbarProps) {
+export function Navbar({ language = "en" }: NavbarProps) {
   const pathname = usePathname();
   const t = UI_STRINGS[language];
 
@@ -64,25 +57,6 @@ export function Navbar({ language = "en", onLanguageChange }: NavbarProps) {
               );
             })}
           </nav>
-
-          {onLanguageChange && (
-            <div className="flex items-center rounded-lg bg-slate-100 p-0.5">
-              {LANG_OPTIONS.map((opt) => (
-                <button
-                  key={opt.code}
-                  type="button"
-                  onClick={() => onLanguageChange(opt.code)}
-                  className={`rounded-md px-2 py-1 text-[11px] font-bold transition ${
-                    language === opt.code
-                      ? "bg-white text-indigo-700 shadow-sm"
-                      : "text-slate-500 hover:text-slate-800"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          )}
         </div>
       </div>
     </header>
