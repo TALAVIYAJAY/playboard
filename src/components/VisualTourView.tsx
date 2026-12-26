@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
@@ -57,6 +57,25 @@ export function VisualTourView({
   const step = steps[stepIndex] || steps[0];
   const progressPct = Math.round(((stepIndex + 1) / Math.max(1, steps.length)) * 100);
 
+  // Keyboard shortcuts: Left/Right arrows move steps, Space toggles Listen/Stop
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
+      if (e.key === "ArrowLeft" && stepIndex > 0) {
+        onSelectStep(stepIndex - 1);
+      } else if (e.key === "ArrowRight" && stepIndex < steps.length - 1) {
+        onSelectStep(stepIndex + 1);
+      } else if (e.code === "Space" && target?.tagName !== "BUTTON") {
+        e.preventDefault();
+        if (speaking) onStopVoice();
+        else onPlayVoice();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [stepIndex, steps.length, speaking, onSelectStep, onPlayVoice, onStopVoice]);
+
   const askTutor = async (action: TutorAction) => {
     if (!step) return;
     setAskingAction(action);
@@ -98,7 +117,7 @@ export function VisualTourView({
           backgroundColor: "#f8fafc",
         }}
       >
-        {/* Slim Progress Header */}
+        {/* Slim Progress Header (No duplicate play button) */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white/95 px-4 py-2">
           <div className="flex flex-wrap items-center gap-3">
             <span className="text-xs font-bold uppercase tracking-wider text-indigo-600">
@@ -107,33 +126,19 @@ export function VisualTourView({
             <h2 className="text-sm font-extrabold tracking-tight text-slate-900 sm:text-base">
               {lesson.title}: {step.label}
             </h2>
+          </div>
+
+          <div className="flex items-center gap-2.5">
             <div className="hidden h-1.5 w-28 overflow-hidden rounded-full bg-slate-200 sm:block">
               <div
                 className="h-full rounded-full bg-indigo-600 transition-all duration-300"
                 style={{ width: `${progressPct}%` }}
               />
             </div>
+            <span className="hidden text-[10px] font-medium text-slate-400 md:inline">
+              ← / → keys · Space
+            </span>
           </div>
-
-          <button
-            type="button"
-            onClick={speaking ? onStopVoice : onPlayVoice}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition ${
-              speaking ? "bg-rose-600 hover:bg-rose-500" : "bg-indigo-600 hover:bg-indigo-500"
-            }`}
-          >
-            {speaking ? (
-              <>
-                <Square className="h-3 w-3 fill-current" />
-                Stop Voice
-              </>
-            ) : (
-              <>
-                <Play className="h-3 w-3 fill-current" />
-                Play Explanation
-              </>
-            )}
-          </button>
         </div>
 
         {/* Center Stage Grid — expands vertically to fill viewport cleanly */}
@@ -174,7 +179,7 @@ export function VisualTourView({
               </svg>
               <p className="relative z-10 text-sm font-bold leading-tight">Nova</p>
               <p className="relative z-10 text-[10px] text-white/80">
-                {speaking ? "● Speaking (UK)" : "AI Visual Tutor"}
+                {speaking ? "● Speaking..." : "AI Visual Tutor"}
               </p>
 
               {/* Animated pointing arrow into the board */}
@@ -217,22 +222,22 @@ export function VisualTourView({
           </div>
         </div>
 
-        {/* Bottom Control Bar */}
+        {/* Single Clear Control Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 py-2">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => onSelectStep(Math.max(0, stepIndex - 1))}
               disabled={stepIndex === 0}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
-              Prev
+              Back
             </button>
             <button
               type="button"
               onClick={speaking ? onStopVoice : onPlayVoice}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-xs font-bold text-white transition ${
+              className={`inline-flex items-center gap-1.5 rounded-lg px-5 py-1.5 text-xs font-bold text-white shadow-sm transition ${
                 speaking ? "bg-rose-600 hover:bg-rose-500" : "bg-indigo-600 hover:bg-indigo-500"
               }`}
             >
@@ -244,7 +249,7 @@ export function VisualTourView({
               ) : (
                 <>
                   <Play className="h-3 w-3 fill-current" />
-                  Play Step {stepIndex + 1}
+                  Listen
                 </>
               )}
             </button>
@@ -252,7 +257,7 @@ export function VisualTourView({
               type="button"
               onClick={() => onSelectStep(Math.min(steps.length - 1, stepIndex + 1))}
               disabled={stepIndex === steps.length - 1}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
             >
               Next
               <ChevronRight className="h-3.5 w-3.5" />
