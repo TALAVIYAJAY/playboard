@@ -74,23 +74,12 @@ export function PlayQuizView({
   const isCardOpened = currentCard ? exploredIds.includes(currentCard.id) : false;
 
   const answeredCount = Object.keys(selectedAnswers).length;
-  const remainingCount = Math.max(0, exercises.length - answeredCount);
-  const allAnswered = exercises.length > 0 && remainingCount === 0;
+  const allAnswered = exercises.length > 0 && answeredCount === exercises.length;
   const correctCount = exercises.reduce(
     (acc, ex) => acc + (selectedAnswers[ex.id] === ex.correct_index ? 1 : 0),
     0,
   );
   const scorePct = exercises.length > 0 ? Math.round((correctCount / exercises.length) * 100) : 0;
-
-  const goToNextUnanswered = () => {
-    for (let offset = 1; offset <= exercises.length; offset += 1) {
-      const idx = (questionIndex + offset) % exercises.length;
-      if (selectedAnswers[exercises[idx].id] === undefined) {
-        goToQuestion(idx);
-        return;
-      }
-    }
-  };
 
   const chosen = activeEx ? selectedAnswers[activeEx.id] : undefined;
   const hasAnswered = chosen !== undefined;
@@ -294,19 +283,18 @@ export function PlayQuizView({
                       type="button"
                       onClick={onSaveReport}
                       disabled={savingSession}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-indigo-500 disabled:opacity-70"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-5 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-indigo-500 disabled:opacity-70"
                     >
                       {savingSession && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                      {savingSession ? "Generating Coach Note..." : "Finish & Get AI Coach Note"}
+                      {savingSession ? "Loading Report..." : "Finish"}
                     </button>
                   ) : isLastQuestion ? (
                     <button
                       type="button"
-                      onClick={goToNextUnanswered}
-                      className="inline-flex items-center gap-1 rounded-lg bg-amber-500 px-3.5 py-1.5 text-xs font-bold text-slate-900 shadow-sm hover:bg-amber-400"
+                      disabled
+                      className="inline-flex items-center gap-1 rounded-xl bg-slate-200 px-5 py-1.5 text-xs font-bold text-slate-400"
                     >
-                      Go to Unanswered ({remainingCount} left)
-                      <ChevronRight className="h-3.5 w-3.5" />
+                      Finish
                     </button>
                   ) : (
                     <button

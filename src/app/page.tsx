@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { BookOpen, ChevronDown, ChevronUp, Layers, Loader2, PlayCircle } from "lucide-react";
 
 import { Navbar } from "@/components/Navbar";
@@ -59,6 +60,7 @@ const PLAYBOARD_TOUR_STEPS: TourStep[] = [
 ];
 
 export default function StudioPage() {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<SectionTab>("tour");
   const [subjectFilter, setSubjectFilter] = useState<string>("All");
   const [libraryOpen, setLibraryOpen] = useState(false);
@@ -251,6 +253,7 @@ export default function StudioPage() {
       const saved = (await res.json()) as { id: string; coach_note?: string };
       setSavedSessionId(saved.id);
       setSavedCoachNote(saved.coach_note || null);
+      router.push(`/report/${saved.id}`);
     } catch (err) {
       setApiNotice(err instanceof Error ? err.message : "Could not save mastery report");
     } finally {
