@@ -264,6 +264,19 @@ export default function StudioPage() {
   return (
     <div className="flex min-h-screen flex-col overflow-x-hidden bg-slate-50 lg:h-screen lg:overflow-hidden">
       <Navbar
+        onLogoClick={() => {
+          setLibraryOpen(false);
+          setTourOpen(false);
+          setSubjectFilter("All");
+          const home = lessons.find((l) => l.slug === "python-lists") || lessons[0];
+          if (home) {
+            if (activeLesson?.slug === home.slug) {
+              resetLessonState(activeLesson);
+            } else {
+              void loadLessonBySlug(home.slug);
+            }
+          }
+        }}
         onStartTour={
           activeLesson && !loadingLesson
             ? () => {
