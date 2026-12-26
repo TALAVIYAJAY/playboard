@@ -263,14 +263,16 @@ def list_lessons() -> list[dict[str, Any]]:
     conn = _connect_pg() if pg_mode else _connect_sqlite()
     try:
         _ensure_schema_on_conn(conn, pg_mode)
+        where_clause = "WHERE is_seeded = TRUE" if pg_mode else "WHERE is_seeded = 1"
         cur = _exec(
             conn,
             pg_mode,
-            """
+            f"""
             SELECT slug, title, subject, mode, language, difficulty, summary, is_seeded, source, created_at
             FROM pb_lessons
-            ORDER BY is_seeded DESC, id DESC
-            LIMIT 50;
+            {where_clause}
+            ORDER BY subject ASC, title ASC
+            LIMIT 100;
             """,
         )
         rows = cur.fetchall()

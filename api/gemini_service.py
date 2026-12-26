@@ -9,18 +9,12 @@ from typing import Any
 
 GEMINI_MODEL = "gemini-3.1-flash-lite"
 
-CATALOG_TOPICS: list[tuple[str, str]] = [
-    ("python-lists", "Python Lists"),
-    ("python-dictionaries", "Python Dictionaries"),
-    ("binary-search", "Binary Search"),
-    ("stacks-lifo", "Stacks & LIFO"),
-    ("rest-apis", "REST APIs & HTTP"),
-    ("jwt-authentication", "JWT Authentication"),
-    ("sql-inner-join", "SQL INNER JOIN"),
-    ("database-indexes", "Database Indexes"),
-    ("supply-and-demand", "Supply & Demand"),
-    ("compound-interest", "Compound Interest"),
-]
+try:
+    from .seed_data import SEED_LESSONS
+except ImportError:
+    from seed_data import SEED_LESSONS
+
+CATALOG_TOPICS: list[tuple[str, str]] = [(l["slug"], l["title"]) for l in SEED_LESSONS]
 
 ALLOWED_TUTOR_ACTIONS: dict[str, str] = {
     "simpler": "Explain this step in super simple, beginner-friendly language (ELI5 style).",

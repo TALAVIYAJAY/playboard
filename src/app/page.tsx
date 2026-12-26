@@ -364,7 +364,7 @@ export default function StudioPage() {
               </div>
             </div>
 
-            <div className="mt-2.5 flex flex-wrap gap-1.5">
+            <div className="mt-2.5 flex max-h-[240px] flex-wrap gap-1.5 overflow-y-auto pr-1">
               {filteredLessons.map((lesson) => {
                 const selected = activeLesson?.slug === lesson.slug;
                 return (
