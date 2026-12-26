@@ -44,6 +44,8 @@ export interface CompareVisual {
 
 export type StepVisual = ArrayVisual | FlowVisual | CompareVisual;
 
+export type TutorAction = "simpler" | "analogy" | "trap" | "example";
+
 export interface BoardStep {
   id: number;
   label: string;
@@ -51,6 +53,7 @@ export interface BoardStep {
   narration: string;
   avatar_mood: AvatarMood;
   visual: StepVisual;
+  tips?: Partial<Record<TutorAction, string>>;
 }
 
 export interface PlayCard {

@@ -30,6 +30,7 @@ export default function StudioPage() {
 
   const [stepIndex, setStepIndex] = useState(0);
   const [speaking, setSpeaking] = useState(false);
+  const [audioSticky, setAudioSticky] = useState(false);
 
   const [tutorMood, setTutorMood] = useState<AvatarMood>("explaining");
   const [tutorMessage, setTutorMessage] = useState(
@@ -62,6 +63,7 @@ export default function StudioPage() {
     (lesson: Lesson) => {
       stopSpeaking();
       setSpeaking(false);
+      setAudioSticky(false);
       setActiveLesson(lesson);
       setActiveTab("tour");
       setStepIndex(0);
@@ -130,6 +132,7 @@ export default function StudioPage() {
   const handleStopVoice = useCallback(() => {
     stopSpeaking();
     setSpeaking(false);
+    setAudioSticky(false);
   }, []);
 
   const handleSelectStep = useCallback(
@@ -137,12 +140,17 @@ export default function StudioPage() {
       if (!activeLesson) return;
       const step = activeLesson.storyboard.steps[idx];
       if (!step) return;
-      handleStopVoice();
+      stopSpeaking();
+      setSpeaking(false);
       setStepIndex(idx);
       setTutorMood(step.avatar_mood);
       setTutorMessage(step.narration);
+      // Sticky Audio: once user clicks Listen, Back/Next auto-speaks the new step!
+      if (audioSticky) {
+        playVoiceNow(step.narration);
+      }
     },
-    [activeLesson, handleStopVoice],
+    [activeLesson, audioSticky, playVoiceNow],
   );
 
   const handleSwitchTab = (tab: SectionTab) => {
@@ -338,13 +346,18 @@ export default function StudioPage() {
                 onPlayVoice={() => {
                   const step = activeLesson.storyboard.steps[stepIndex];
                   const textToSpeak = tutorMessage || step?.narration || "";
-                  if (textToSpeak) playVoiceNow(textToSpeak);
+                  if (textToSpeak) {
+                    setAudioSticky(true);
+                    playVoiceNow(textToSpeak);
+                  }
                 }}
                 onStopVoice={handleStopVoice}
                 onTutorReply={(answer, mood) => {
                   setTutorMood(mood);
                   setTutorMessage(answer);
-                  playVoiceNow(answer);
+                  if (audioSticky) {
+                    playVoiceNow(answer);
+                  }
                 }}
                 onContinueToQuiz={() => handleSwitchTab("quiz")}
               />

@@ -78,6 +78,14 @@ export function VisualTourView({
 
   const askTutor = async (action: TutorAction) => {
     if (!step) return;
+    const mood: AvatarMood = action === "trap" ? "warning" : "explaining";
+    // Instant 0ms pre-generated tip saved directly in DB storyboard
+    const preloadedTip = step.tips?.[action];
+    if (preloadedTip) {
+      onTutorReply(preloadedTip, mood);
+      return;
+    }
+
     setAskingAction(action);
     try {
       const res = await fetch("/api/py/tutor/ask", {
@@ -93,7 +101,7 @@ export function VisualTourView({
       });
       if (!res.ok) throw new Error("Unable to reach tutor");
       const data = (await res.json()) as { answer: string };
-      onTutorReply(data.answer, action === "trap" ? "warning" : "explaining");
+      onTutorReply(data.answer, mood);
     } catch {
       onTutorReply(
         "Try reviewing the highlighted step on the board — I'm right here whenever you want another hint!",
@@ -298,7 +306,7 @@ export function VisualTourView({
               Ask Nova About Step {stepIndex + 1}
             </p>
             <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-indigo-700 ring-1 ring-indigo-200">
-              1-Click AI Help
+              Instant · 0ms
             </span>
           </div>
 
