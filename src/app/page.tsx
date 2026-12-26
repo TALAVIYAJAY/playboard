@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { BookOpen, Layers, Loader2, PlayCircle, Sparkles } from "lucide-react";
+import { BookOpen, ChevronDown, ChevronUp, Layers, Loader2, PlayCircle } from "lucide-react";
 
 import { Navbar } from "@/components/Navbar";
 import { PlayQuizView } from "@/components/PlayQuizView";
@@ -21,6 +21,7 @@ type SectionTab = "tour" | "quiz";
 export default function StudioPage() {
   const [activeTab, setActiveTab] = useState<SectionTab>("tour");
   const [subjectFilter, setSubjectFilter] = useState<string>("All");
+  const [libraryOpen, setLibraryOpen] = useState(false);
 
   const [lessons, setLessons] = useState<LessonSummary[]>([]);
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
@@ -32,10 +33,9 @@ export default function StudioPage() {
 
   const [tutorMood, setTutorMood] = useState<AvatarMood>("explaining");
   const [tutorMessage, setTutorMessage] = useState(
-    "Pick any topic below and press Play Explanation to hear Nova explain it!",
+    "Press Play Explanation to hear Nova explain this step!",
   );
 
-  // Strictly private to this browser tab — resets cleanly on quiz reset or topic change
   const [exploredIds, setExploredIds] = useState<string[]>([]);
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, number>>({});
   const [savingSession, setSavingSession] = useState(false);
@@ -66,6 +66,7 @@ export default function StudioPage() {
       setActiveTab("tour");
       setStepIndex(0);
       setExploredIds([]);
+      setLibraryOpen(false);
       clearQuizState();
       const firstStep = lesson.storyboard.steps[0];
       setTutorMood(firstStep?.avatar_mood || "explaining");
@@ -103,8 +104,7 @@ export default function StudioPage() {
         const data = (await res.json()) as { lessons: LessonSummary[] };
         const sorted = data.lessons || [];
         setLessons(sorted);
-        const preferred =
-          sorted.find((l) => l.slug === "python-lists") || sorted[0];
+        const preferred = sorted.find((l) => l.slug === "python-lists") || sorted[0];
         if (preferred) {
           await loadLessonBySlug(preferred.slug);
         } else {
@@ -206,111 +206,125 @@ export default function StudioPage() {
     <div className="min-h-screen bg-slate-50">
       <Navbar />
 
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-        {/* Curated Read-Only Catalog */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <BookOpen className="h-4 w-4 text-indigo-600" />
-              <h1 className="text-sm font-bold text-slate-900">
-                Curated Library ({lessons.length} Topics · 5 Subjects)
-              </h1>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {subjects.map((subj) => (
-                <button
-                  key={subj}
-                  type="button"
-                  onClick={() => setSubjectFilter(subj)}
-                  className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-                    subjectFilter === subj
-                      ? "bg-indigo-600 text-white"
-                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                  }`}
-                >
-                  {subj}
-                </button>
-              ))}
-            </div>
-          </div>
+      <main className="mx-auto max-w-7xl px-4 py-3 sm:px-6">
+        {/* Compact Top Control Bar: Collapsible Library + 2-Tab Switcher on 1 Line */}
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-3.5 py-2 shadow-sm">
+          {/* Collapsible Library Toggle */}
+          <button
+            type="button"
+            onClick={() => setLibraryOpen((o) => !o)}
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-800 transition hover:border-indigo-300 hover:bg-indigo-50"
+          >
+            <BookOpen className="h-3.5 w-3.5 text-indigo-600" />
+            <span>{activeLesson ? activeLesson.title : "Curated Library"}</span>
+            {activeLesson && (
+              <span className="rounded bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-500 ring-1 ring-slate-200">
+                {activeLesson.subject}
+              </span>
+            )}
+            <span className="ml-1 inline-flex items-center gap-0.5 text-[11px] font-semibold text-indigo-600">
+              {libraryOpen ? "Hide" : `Topics (${lessons.length})`}
+              {libraryOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+            </span>
+          </button>
 
-          <div className="mt-3.5 flex flex-wrap gap-2">
-            {filteredLessons.map((lesson) => {
-              const selected = activeLesson?.slug === lesson.slug;
-              return (
-                <button
-                  key={lesson.slug}
-                  type="button"
-                  onClick={() => void loadLessonBySlug(lesson.slug)}
-                  className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
-                    selected
-                      ? "bg-slate-900 text-white shadow-sm"
-                      : "border border-slate-200 bg-slate-50 text-slate-700 hover:border-indigo-300 hover:bg-indigo-50"
-                  }`}
-                >
-                  <span>{lesson.title}</span>
-                  <span
-                    className={`rounded px-1.5 py-0.5 text-[10px] ${
-                      selected ? "bg-white/20 text-white" : "bg-white text-slate-500"
-                    }`}
-                  >
-                    {lesson.subject}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          {apiNotice && (
-            <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
-              {apiNotice}
-            </p>
-          )}
-        </section>
-
-        {/* Clean 2-Section Switcher */}
-        {activeLesson && !loadingLesson && (
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-            <div className="inline-flex rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm">
+          {/* 2-Section Switcher */}
+          {activeLesson && !loadingLesson && (
+            <div className="inline-flex rounded-xl bg-slate-100 p-0.5">
               <button
                 type="button"
                 onClick={() => handleSwitchTab("tour")}
-                className={`inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold transition ${
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
                   activeTab === "tour"
                     ? "bg-indigo-600 text-white shadow-sm"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                    : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                <PlayCircle className="h-4 w-4" />
+                <PlayCircle className="h-3.5 w-3.5" />
                 1. Visual Tour
               </button>
               <button
                 type="button"
                 onClick={() => handleSwitchTab("quiz")}
-                className={`inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold transition ${
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
                   activeTab === "quiz"
                     ? "bg-indigo-600 text-white shadow-sm"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                    : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                <Layers className="h-4 w-4" />
+                <Layers className="h-3.5 w-3.5" />
                 2. Play Cards &amp; Quiz
               </button>
             </div>
+          )}
+        </div>
 
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
-              <Sparkles className="h-3.5 w-3.5" />
-              Preloaded · Private Per-Browser Session
-            </span>
-          </div>
+        {/* Collapsible Curated Library Panel */}
+        {libraryOpen && (
+          <section className="mt-2 rounded-2xl border border-indigo-200 bg-white p-3.5 shadow-md">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-bold text-slate-700">
+                Choose a Topic ({lessons.length} Topics · 5 Subjects)
+              </p>
+              <div className="flex flex-wrap gap-1">
+                {subjects.map((subj) => (
+                  <button
+                    key={subj}
+                    type="button"
+                    onClick={() => setSubjectFilter(subj)}
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                      subjectFilter === subj
+                        ? "bg-indigo-600 text-white"
+                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                    }`}
+                  >
+                    {subj}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-2.5 flex flex-wrap gap-1.5">
+              {filteredLessons.map((lesson) => {
+                const selected = activeLesson?.slug === lesson.slug;
+                return (
+                  <button
+                    key={lesson.slug}
+                    type="button"
+                    onClick={() => void loadLessonBySlug(lesson.slug)}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                      selected
+                        ? "bg-slate-900 text-white"
+                        : "border border-slate-200 bg-slate-50 text-slate-700 hover:border-indigo-300 hover:bg-indigo-50"
+                    }`}
+                  >
+                    <span>{lesson.title}</span>
+                    <span
+                      className={`rounded px-1 py-0.5 text-[10px] ${
+                        selected ? "bg-white/20 text-white" : "bg-white text-slate-500"
+                      }`}
+                    >
+                      {lesson.subject}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
         )}
 
-        {/* Active Section */}
-        <div className="mt-5">
+        {apiNotice && (
+          <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
+            {apiNotice}
+          </p>
+        )}
+
+        {/* Main Viewport Stage */}
+        <div className="mt-3">
           {loadingLesson ? (
-            <div className="flex flex-col items-center justify-center rounded-3xl border border-slate-200 bg-white py-24 text-slate-500">
-              <Loader2 className="h-8 w-8 animate-spin text-indigo-600" />
-              <p className="mt-3 text-sm font-medium">Loading PlayBoard Studio...</p>
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white py-20 text-slate-500">
+              <Loader2 className="h-7 w-7 animate-spin text-indigo-600" />
+              <p className="mt-2 text-xs font-medium">Loading PlayBoard Studio...</p>
             </div>
           ) : activeLesson ? (
             activeTab === "tour" ? (
@@ -351,8 +365,7 @@ export default function StudioPage() {
             )
           ) : (
             <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
-              Could not load lessons from <code>/api/py/lessons</code>. Start FastAPI locally with{" "}
-              <code>uvicorn api.index:app --reload --port 8000</code> or test live on Vercel.
+              Could not load lessons from <code>/api/py/lessons</code>.
             </div>
           )}
         </div>
