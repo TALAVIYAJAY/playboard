@@ -105,7 +105,7 @@ export function PlayQuizView({
       {/* Exact 72% One-by-One Quiz / 28% Synced Play Card Hint — fills remaining height */}
       <div className="grid flex-1 items-stretch gap-3.5 lg:grid-cols-[minmax(0,72fr)_minmax(240px,28fr)]">
         {/* LEFT — 72% Width: One-by-One Mastery Quiz */}
-        <section className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
           {/* Header */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -339,7 +339,7 @@ export function PlayQuizView({
               <button
                 type="button"
                 onClick={() => onCardClick(currentCard)}
-                className={`relative z-10 flex h-full min-h-[210px] w-full flex-col justify-between rounded-xl border-2 p-4 text-left shadow-sm transition ${
+                className={`relative z-10 flex h-full min-h-[175px] w-full flex-col justify-between rounded-xl border-2 p-4 text-left shadow-sm transition sm:min-h-[210px] ${
                   isCardOpened
                     ? "border-indigo-500 bg-white"
                     : "border-slate-300 bg-gradient-to-br from-white to-indigo-50/50 hover:border-indigo-400"

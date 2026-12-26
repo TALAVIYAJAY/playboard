@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import {
   AlertTriangle,
+  ArrowDown,
   ArrowRight,
   CheckCircle2,
   ChevronLeft,
@@ -149,17 +150,17 @@ export function VisualTourView({
           </div>
         </div>
 
-        {/* Center Stage Grid — expands vertically to fill viewport cleanly */}
-        <div className="grid flex-1 items-center gap-4 p-4 lg:grid-cols-12">
+        {/* Center Stage Grid — stacks cleanly on mobile, expands on desktop */}
+        <div className="grid flex-1 items-center gap-3 p-3 sm:gap-4 sm:p-4 lg:grid-cols-12">
           {/* Nova Pointing Avatar */}
           <div className="flex flex-col items-center lg:col-span-3">
-            <div className="relative flex w-full flex-col items-center rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 px-4 py-4 text-white shadow-md">
+            <div className="relative flex w-full flex-row items-center gap-3 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 px-4 py-3 text-white shadow-md lg:flex-col lg:gap-0 lg:py-4">
               {speaking && (
-                <span className="absolute h-20 w-20 animate-ping rounded-full bg-white/25" />
+                <span className="absolute left-4 h-16 w-16 animate-ping rounded-full bg-white/25 lg:left-auto lg:h-20 lg:w-20" />
               )}
               <svg
                 viewBox="0 0 120 120"
-                className={`relative z-10 h-20 w-20 transition-transform duration-300 ${
+                className={`relative z-10 h-14 w-14 shrink-0 transition-transform duration-300 sm:h-16 sm:w-16 lg:h-20 lg:w-20 ${
                   tutorMood === "cheering" ? "-translate-y-0.5 scale-105" : ""
                 } ${speaking ? "animate-bounce" : ""}`}
                 style={speaking ? { animationDuration: "1.4s" } : undefined}
@@ -185,10 +186,12 @@ export function VisualTourView({
                 <path d="M90 88 L112 74" stroke="#ffffff" strokeWidth="6" strokeLinecap="round" />
                 <circle cx="112" cy="74" r="5" fill="#fde68a" />
               </svg>
-              <p className="relative z-10 text-sm font-bold leading-tight">Nova</p>
-              <p className="relative z-10 text-[10px] text-white/80">
-                {speaking ? "● Speaking..." : "AI Visual Tutor"}
-              </p>
+              <div className="relative z-10 text-left lg:text-center">
+                <p className="text-sm font-bold leading-tight">Nova</p>
+                <p className="text-[10px] text-white/80">
+                  {speaking ? "● Speaking..." : "AI Visual Tutor"}
+                </p>
+              </div>
 
               {/* Animated pointing arrow into the board */}
               <div className="pointer-events-none absolute -right-5 top-1/2 hidden -translate-y-1/2 lg:flex">
@@ -216,7 +219,7 @@ export function VisualTourView({
               )}
             </div>
 
-            <div className="mt-2.5 flex flex-1 min-h-[180px] flex-col justify-center rounded-xl bg-white/95 p-5 shadow-sm ring-1 ring-slate-200">
+            <div className="mt-2.5 flex min-h-[155px] flex-1 flex-col justify-center rounded-xl bg-white/95 p-3.5 shadow-sm ring-1 ring-slate-200 sm:min-h-[180px] sm:p-5">
               <TourVisual visual={step.visual} />
             </div>
 
@@ -275,7 +278,7 @@ export function VisualTourView({
           <button
             type="button"
             onClick={onContinueToQuiz}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-1.5 text-xs font-bold text-white hover:bg-emerald-500"
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-500 sm:w-auto sm:py-1.5"
           >
             Play Cards &amp; Quiz
             <ArrowRight className="h-3.5 w-3.5" />
@@ -362,7 +365,7 @@ function TourVisual({ visual }: { visual: StepVisual }) {
                   {ptr || "."}
                 </span>
                 <div
-                  className={`flex min-w-[96px] items-center justify-center rounded-xl border-2 px-5 py-3.5 text-sm font-extrabold shadow-sm transition-all duration-300 ${
+                  className={`flex min-w-[72px] items-center justify-center rounded-xl border-2 px-3 py-2.5 text-xs font-extrabold shadow-sm transition-all duration-300 sm:min-w-[96px] sm:px-5 sm:py-3.5 sm:text-sm ${
                     active
                       ? "-translate-y-1.5 scale-105 border-indigo-600 bg-indigo-50 text-indigo-900 ring-4 ring-indigo-100"
                       : "border-slate-300 bg-white text-slate-800"
@@ -389,11 +392,11 @@ function TourVisual({ visual }: { visual: StepVisual }) {
           {visual.nodes.map((node, idx) => {
             const active = idx === visual.active_index;
             return (
-              <div key={node.id} className="flex items-center gap-2.5">
+              <div key={node.id} className="flex flex-col items-center gap-2 sm:flex-row sm:gap-2.5">
                 <div
-                  className={`min-w-[155px] rounded-xl border-2 px-4 py-4 text-center transition-all duration-300 ${
+                  className={`w-full min-w-[140px] rounded-xl border-2 px-4 py-3 text-center transition-all duration-300 sm:w-auto sm:min-w-[155px] sm:py-4 ${
                     active
-                      ? "-translate-y-1.5 scale-105 border-indigo-600 bg-indigo-50 text-indigo-900 shadow-md ring-4 ring-indigo-100"
+                      ? "-translate-y-1 scale-105 border-indigo-600 bg-indigo-50 text-indigo-900 shadow-md ring-4 ring-indigo-100"
                       : "border-slate-200 bg-white text-slate-700"
                   }`}
                 >
@@ -401,16 +404,21 @@ function TourVisual({ visual }: { visual: StepVisual }) {
                   {node.sub && <p className="mt-0.5 text-[11px] text-slate-500">{node.sub}</p>}
                 </div>
                 {idx < visual.nodes.length - 1 && (
-                  <div className="hidden flex-col items-center sm:flex">
-                    {visual.arrow_label && idx === Math.min(visual.active_index, visual.nodes.length - 2) && (
-                      <span className="mb-0.5 rounded-full bg-indigo-600 px-2 py-0.5 text-[9px] font-bold text-white">
-                        {visual.arrow_label}
-                      </span>
-                    )}
-                    <ArrowRight
-                      className={`h-5 w-5 ${idx <= visual.active_index ? "text-indigo-600" : "text-slate-300"}`}
+                  <>
+                    <ArrowDown
+                      className={`h-4 w-4 sm:hidden ${idx <= visual.active_index ? "text-indigo-600" : "text-slate-300"}`}
                     />
-                  </div>
+                    <div className="hidden flex-col items-center sm:flex">
+                      {visual.arrow_label && idx === Math.min(visual.active_index, visual.nodes.length - 2) && (
+                        <span className="mb-0.5 rounded-full bg-indigo-600 px-2 py-0.5 text-[9px] font-bold text-white">
+                          {visual.arrow_label}
+                        </span>
+                      )}
+                      <ArrowRight
+                        className={`h-5 w-5 ${idx <= visual.active_index ? "text-indigo-600" : "text-slate-300"}`}
+                      />
+                    </div>
+                  </>
                 )}
               </div>
             );
