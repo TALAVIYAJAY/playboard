@@ -2,16 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { TvMinimalPlay } from "lucide-react";
+import { Compass, TvMinimalPlay } from "lucide-react";
 
 import { UI_STRINGS } from "@/lib/i18n";
 import { LanguageCode } from "@/types/storyboard";
 
 interface NavbarProps {
   language?: LanguageCode;
+  onStartTour?: () => void;
 }
 
-export function Navbar({ language = "en" }: NavbarProps) {
+export function Navbar({ language = "en", onStartTour }: NavbarProps) {
   const pathname = usePathname();
   const t = UI_STRINGS[language];
 
@@ -55,6 +56,16 @@ export function Navbar({ language = "en" }: NavbarProps) {
                 </Link>
               );
             })}
+            {onStartTour && (
+              <button
+                type="button"
+                onClick={onStartTour}
+                className="ml-1 inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200 transition hover:bg-indigo-100 sm:text-sm"
+              >
+                <Compass className="h-3.5 w-3.5" />
+                Tour
+              </button>
+            )}
           </nav>
         </div>
       </div>

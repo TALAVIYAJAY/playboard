@@ -6,7 +6,6 @@ import { BookOpen, ChevronDown, ChevronUp, Layers, Loader2, PlayCircle } from "l
 import { Navbar } from "@/components/Navbar";
 import { PlayQuizView } from "@/components/PlayQuizView";
 import { ProductTour, TourStep } from "@/components/ProductTour";
-import { QuickGuideWidget } from "@/components/QuickGuideWidget";
 import { VisualTourView } from "@/components/VisualTourView";
 import { speakText, stopSpeaking } from "@/lib/speech";
 import {
@@ -254,7 +253,17 @@ export default function StudioPage() {
 
   return (
     <div className="flex min-h-screen flex-col overflow-x-hidden bg-slate-50 lg:h-screen lg:overflow-hidden">
-      <Navbar />
+      <Navbar
+        onStartTour={
+          activeLesson && !loadingLesson
+            ? () => {
+                setLibraryOpen(false);
+                setActiveTab("tour");
+                setTourOpen(true);
+              }
+            : undefined
+        }
+      />
 
       <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-3 py-2.5 sm:px-6 lg:min-h-0">
         {/* Compact Top Control Bar: Collapsible Library + 2-Tab Switcher on 1 Line */}
@@ -427,27 +436,18 @@ export default function StudioPage() {
         </div>
       </main>
 
-      {/* Floating Quick Study Guide Widget & Spotlight Product Tour */}
+      {/* Animated Spotlight Product Tour */}
       {activeLesson && !loadingLesson && (
-        <>
-          <QuickGuideWidget
-            onStartTour={() => {
-              setLibraryOpen(false);
-              setActiveTab("tour");
-              setTourOpen(true);
-            }}
-          />
-          <ProductTour
-            open={tourOpen}
-            steps={PLAYBOARD_TOUR_STEPS}
-            onStepChange={(step) => {
-              if (step.tab && step.tab !== activeTab) {
-                handleSwitchTab(step.tab);
-              }
-            }}
-            onClose={() => setTourOpen(false)}
-          />
-        </>
+        <ProductTour
+          open={tourOpen}
+          steps={PLAYBOARD_TOUR_STEPS}
+          onStepChange={(step) => {
+            if (step.tab && step.tab !== activeTab) {
+              handleSwitchTab(step.tab);
+            }
+          }}
+          onClose={() => setTourOpen(false)}
+        />
       )}
     </div>
   );
