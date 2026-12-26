@@ -308,9 +308,6 @@ export function VisualTourView({
               <Sparkles className="h-3.5 w-3.5 text-indigo-600" />
               Ask Nova About Step {stepIndex + 1}
             </p>
-            <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-indigo-700 ring-1 ring-indigo-200">
-              Instant · 0ms
-            </span>
           </div>
 
           <div className="mt-2 grid grid-cols-2 gap-2">

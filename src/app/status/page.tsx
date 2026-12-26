@@ -113,7 +113,7 @@ export default function StatusPage() {
                 ? "Checking..."
                 : health?.gemini.configured
                   ? "Ready"
-                  : "Fallback mode active"}
+                  : "Limited mode"}
             </p>
           </div>
         </section>
