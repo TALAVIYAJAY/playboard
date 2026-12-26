@@ -73,6 +73,8 @@ export interface Exercise {
 export interface Storyboard {
   intro: string;
   code_snippet?: string;
+  tour_summary?: string[];
+  quiz_summary?: string;
   steps: BoardStep[];
   play_cards: PlayCard[];
   exercises: Exercise[];
@@ -114,5 +116,7 @@ export interface MasterySession {
   total_questions: number;
   cards_explored: number;
   answers: SessionAnswer[];
+  coach_note?: string;
+  coach_source?: string;
   created_at: string;
 }

@@ -98,9 +98,15 @@ def _ensure_schema_on_conn(conn: Any, pg_mode: bool) -> None:
                 total_questions INTEGER NOT NULL DEFAULT 0,
                 cards_explored INTEGER NOT NULL DEFAULT 0,
                 answers_json TEXT NOT NULL DEFAULT '[]',
+                coach_note TEXT NOT NULL DEFAULT '',
                 created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
             );
             """,
+        )
+        _exec(
+            conn,
+            True,
+            "ALTER TABLE pb_sessions ADD COLUMN IF NOT EXISTS coach_note TEXT NOT NULL DEFAULT '';",
         )
     else:
         _exec(
@@ -138,10 +144,15 @@ def _ensure_schema_on_conn(conn: Any, pg_mode: bool) -> None:
                 total_questions INTEGER NOT NULL DEFAULT 0,
                 cards_explored INTEGER NOT NULL DEFAULT 0,
                 answers_json TEXT NOT NULL DEFAULT '[]',
+                coach_note TEXT NOT NULL DEFAULT '',
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             );
             """,
         )
+        try:
+            _exec(conn, False, "ALTER TABLE pb_sessions ADD COLUMN coach_note TEXT NOT NULL DEFAULT '';")
+        except Exception:
+            pass
     conn.commit()
 
 
@@ -165,7 +176,14 @@ def ensure_initialized(seed_lessons: list[dict[str, Any]] | None = None) -> None
                         INSERT INTO pb_lessons
                             (slug, title, subject, mode, language, difficulty, summary, storyboard_json, is_seeded, source)
                         VALUES (%s, %s, %s, %s, %s, %s, %s, %s, TRUE, 'seeded')
-                        ON CONFLICT (slug) DO NOTHING;
+                        ON CONFLICT (slug) DO UPDATE SET
+                            title = EXCLUDED.title,
+                            subject = EXCLUDED.subject,
+                            mode = EXCLUDED.mode,
+                            difficulty = EXCLUDED.difficulty,
+                            summary = EXCLUDED.summary,
+                            storyboard_json = EXCLUDED.storyboard_json,
+                            is_seeded = TRUE;
                         """,
                         (
                             lesson["slug"],
@@ -183,9 +201,17 @@ def ensure_initialized(seed_lessons: list[dict[str, Any]] | None = None) -> None
                         conn,
                         False,
                         """
-                        INSERT OR IGNORE INTO pb_lessons
+                        INSERT INTO pb_lessons
                             (slug, title, subject, mode, language, difficulty, summary, storyboard_json, is_seeded, source)
-                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 1, 'seeded');
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 1, 'seeded')
+                        ON CONFLICT(slug) DO UPDATE SET
+                            title = excluded.title,
+                            subject = excluded.subject,
+                            mode = excluded.mode,
+                            difficulty = excluded.difficulty,
+                            summary = excluded.summary,
+                            storyboard_json = excluded.storyboard_json,
+                            is_seeded = 1;
                         """,
                         (
                             lesson["slug"],
@@ -378,8 +404,8 @@ def save_session(payload: dict[str, Any]) -> dict[str, Any]:
             pg_mode,
             """
             INSERT INTO pb_sessions
-                (id, lesson_slug, lesson_title, learner_name, language, score, correct_count, total_questions, cards_explored, answers_json)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s);
+                (id, lesson_slug, lesson_title, learner_name, language, score, correct_count, total_questions, cards_explored, answers_json, coach_note)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s);
             """,
             (
                 session_id,
@@ -392,6 +418,7 @@ def save_session(payload: dict[str, Any]) -> dict[str, Any]:
                 int(payload.get("total_questions", 0)),
                 int(payload.get("cards_explored", 0)),
                 answers_str,
+                str(payload.get("coach_note") or ""),
             ),
         )
         conn.commit()
@@ -411,7 +438,7 @@ def get_session(session_id: str) -> dict[str, Any] | None:
             conn,
             pg_mode,
             """
-            SELECT id, lesson_slug, lesson_title, learner_name, language, score, correct_count, total_questions, cards_explored, answers_json, created_at
+            SELECT id, lesson_slug, lesson_title, learner_name, language, score, correct_count, total_questions, cards_explored, answers_json, coach_note, created_at
             FROM pb_sessions
             WHERE id = %s
             LIMIT 1;
@@ -434,7 +461,8 @@ def get_session(session_id: str) -> dict[str, Any] | None:
                 "total_questions": int(row[7]),
                 "cards_explored": int(row[8]),
                 "answers": json.loads(ans_raw) if isinstance(ans_raw, str) else ans_raw,
-                "created_at": row[10].isoformat() if hasattr(row[10], "isoformat") else str(row[10]),
+                "coach_note": str(row[10] or ""),
+                "created_at": row[11].isoformat() if hasattr(row[11], "isoformat") else str(row[11]),
             }
         return {
             "id": row["id"],
@@ -447,6 +475,7 @@ def get_session(session_id: str) -> dict[str, Any] | None:
             "total_questions": int(row["total_questions"]),
             "cards_explored": int(row["cards_explored"]),
             "answers": json.loads(row["answers_json"]),
+            "coach_note": str(row["coach_note"] or ""),
             "created_at": str(row["created_at"]),
         }
     finally:

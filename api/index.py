@@ -1,4 +1,4 @@
-"""PlayBoard FastAPI Backend — Unified Vercel Serverless & Local SQLite."""
+"""PlayBoard FastAPI Backend — Curated Preloaded Catalog + Targeted Gemini AI + UK gTTS."""
 
 from __future__ import annotations
 
@@ -13,17 +13,27 @@ from pydantic import BaseModel, Field
 
 try:
     from . import db
-    from .gemini_service import GEMINI_MODEL, generate_storyboard_lesson, is_gemini_configured, slugify_topic
+    from .gemini_service import (
+        GEMINI_MODEL,
+        answer_step_question,
+        generate_coach_note,
+        is_gemini_configured,
+    )
     from .seed_data import SEED_LESSONS
 except ImportError:
     import db
-    from gemini_service import GEMINI_MODEL, generate_storyboard_lesson, is_gemini_configured, slugify_topic
+    from gemini_service import (
+        GEMINI_MODEL,
+        answer_step_question,
+        generate_coach_note,
+        is_gemini_configured,
+    )
     from seed_data import SEED_LESSONS
 
 app = FastAPI(
     title="PlayBoard API",
-    version="1.0.0",
-    description="Interactive AI Whiteboard, Tutor Avatar & Play-Card Learning Engine",
+    version="2.0.0",
+    description="Preloaded Animated Visual Tours, Interactive Play Cards & Targeted Gemini AI Coach",
     docs_url="/api/py/docs",
     openapi_url="/api/py/openapi.json",
 )
@@ -37,9 +47,12 @@ app.add_middleware(
 )
 
 
-class GenerateLessonRequest(BaseModel):
-    topic: str = Field(..., min_length=2, max_length=120)
-    language: str = Field(default="en", pattern="^en$")
+class AskTutorRequest(BaseModel):
+    lesson_title: str = Field(..., min_length=1, max_length=120)
+    step_label: str = Field(..., min_length=1, max_length=80)
+    step_operation: str = Field(default="", max_length=180)
+    step_narration: str = Field(..., min_length=1, max_length=600)
+    question: str = Field(..., min_length=2, max_length=280)
 
 
 class SessionAnswer(BaseModel):
@@ -97,7 +110,7 @@ def health() -> dict[str, Any]:
     return {
         "status": "ok",
         "service": "playboard-api",
-        "version": "1.0.0",
+        "version": "2.0.0",
         "database": db_info,
         "gemini": {
             "configured": is_gemini_configured(),
@@ -128,23 +141,31 @@ def get_lesson(slug: str) -> dict[str, Any]:
     return lesson
 
 
-@app.post("/api/py/lessons/generate")
-def generate_lesson(req: GenerateLessonRequest) -> dict[str, Any]:
-    _bootstrap()
-    slug = slugify_topic(req.topic, req.language)
-    existing = db.get_lesson(slug)
-    if existing:
-        return {"lesson": existing, "cached": True, "source": existing["source"]}
-
-    lesson_data, source = generate_storyboard_lesson(req.topic, req.language)
-    saved = db.save_lesson(lesson_data, source=source)
-    return {"lesson": saved, "cached": False, "source": source}
+@app.post("/api/py/tutor/ask")
+def ask_tutor(req: AskTutorRequest) -> dict[str, Any]:
+    """Private contextual Q&A for the current whiteboard step (never modifies shared DB)."""
+    answer, source = answer_step_question(
+        lesson_title=req.lesson_title,
+        step_label=req.step_label,
+        step_operation=req.step_operation,
+        step_narration=req.step_narration,
+        question=req.question,
+    )
+    return {"answer": answer, "source": source}
 
 
 @app.post("/api/py/sessions")
 def create_session(req: CreateSessionRequest) -> dict[str, Any]:
     _bootstrap()
-    saved = db.save_session(req.model_dump())
+    payload = req.model_dump()
+    coach_note, coach_source = generate_coach_note(
+        lesson_title=req.lesson_title,
+        score=req.score,
+        answers=payload["answers"],
+    )
+    payload["coach_note"] = coach_note
+    saved = db.save_session(payload)
+    saved["coach_source"] = coach_source
     return saved
 
 

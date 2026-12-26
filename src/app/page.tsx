@@ -1,65 +1,74 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
-import { Loader2, Mic, MicOff, Sparkles, Wand2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { BookOpen, Layers, Loader2, PlayCircle, Sparkles } from "lucide-react";
 
 import { Navbar } from "@/components/Navbar";
-import { PlayCardsDeck } from "@/components/PlayCardsDeck";
-import { TutorAvatar } from "@/components/TutorAvatar";
-import { Whiteboard } from "@/components/Whiteboard";
-import { UI_STRINGS } from "@/lib/i18n";
-import { speakText, startVoiceInput, stopSpeaking } from "@/lib/speech";
+import { PlayQuizView } from "@/components/PlayQuizView";
+import { VisualTourView } from "@/components/VisualTourView";
+import { speakText, stopSpeaking } from "@/lib/speech";
 import {
   AvatarMood,
   AvatarPersonaId,
   Exercise,
-  LanguageCode,
   Lesson,
   LessonSummary,
   PlayCard,
   SessionAnswer,
 } from "@/types/storyboard";
 
+type SectionTab = "tour" | "quiz";
+
 export default function StudioPage() {
-  const language: LanguageCode = "en";
   const [persona, setPersona] = useState<AvatarPersonaId>("nova");
+  const [activeTab, setActiveTab] = useState<SectionTab>("tour");
+  const [subjectFilter, setSubjectFilter] = useState<string>("All");
+
   const [lessons, setLessons] = useState<LessonSummary[]>([]);
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
   const [loadingLesson, setLoadingLesson] = useState(true);
   const [apiNotice, setApiNotice] = useState<string | null>(null);
-
-  const [topicInput, setTopicInput] = useState("");
-  const [generating, setGenerating] = useState(false);
-  const [listening, setListening] = useState(false);
 
   const [stepIndex, setStepIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(false);
   const [speaking, setSpeaking] = useState(false);
 
-  const [avatarMood, setAvatarMood] = useState<AvatarMood>("explaining");
-  const [avatarMessage, setAvatarMessage] = useState(
-    "Pick a hero topic or ask anything — I'll draw it live on the whiteboard!",
+  const [tutorMood, setTutorMood] = useState<AvatarMood>("explaining");
+  const [tutorMessage, setTutorMessage] = useState(
+    "Pick any topic below to start a guided visual tour!",
   );
 
   const [exploredIds, setExploredIds] = useState<string[]>([]);
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, number>>({});
   const [savingSession, setSavingSession] = useState(false);
   const [savedSessionId, setSavedSessionId] = useState<string | null>(null);
+  const [savedCoachNote, setSavedCoachNote] = useState<string | null>(null);
 
-  const t = UI_STRINGS[language];
+  const subjects = useMemo(() => {
+    const unique = Array.from(new Set(lessons.map((l) => l.subject)));
+    return ["All", ...unique];
+  }, [lessons]);
+
+  const filteredLessons = useMemo(() => {
+    if (subjectFilter === "All") return lessons;
+    return lessons.filter((l) => l.subject === subjectFilter);
+  }, [lessons, subjectFilter]);
 
   const resetLessonState = useCallback((lesson: Lesson) => {
     stopSpeaking();
+    setSpeaking(false);
     setActiveLesson(lesson);
+    setActiveTab("tour");
     setStepIndex(0);
     setIsPlaying(false);
     setExploredIds([]);
     setSelectedAnswers({});
     setSavedSessionId(null);
+    setSavedCoachNote(null);
     const firstStep = lesson.storyboard.steps[0];
-    setAvatarMood(firstStep?.avatar_mood || "explaining");
-    setAvatarMessage(firstStep?.narration || lesson.storyboard.intro);
+    setTutorMood(firstStep?.avatar_mood || "explaining");
+    setTutorMessage(firstStep?.narration || lesson.storyboard.intro);
   }, []);
 
   const loadLessonBySlug = useCallback(
@@ -85,17 +94,21 @@ export default function StudioPage() {
       setLoadingLesson(true);
       try {
         const res = await fetch("/api/py/lessons", { cache: "no-store" });
-        if (!res.ok) throw new Error("Backend offline — start FastAPI locally or visit live Vercel URL.");
+        if (!res.ok) {
+          throw new Error("Backend offline — start FastAPI locally or visit live Vercel URL.");
+        }
         const data = (await res.json()) as { lessons: LessonSummary[] };
-        setLessons(data.lessons || []);
-        const firstSlug = data.lessons?.[0]?.slug;
-        if (firstSlug) {
-          await loadLessonBySlug(firstSlug);
+        const sorted = data.lessons || [];
+        setLessons(sorted);
+        const preferred =
+          sorted.find((l) => l.slug === "python-lists") || sorted[0];
+        if (preferred) {
+          await loadLessonBySlug(preferred.slug);
         } else {
           setLoadingLesson(false);
         }
       } catch (err) {
-        setApiNotice(err instanceof Error ? err.message : "Unable to connect to /api/py/lessons");
+        setApiNotice(err instanceof Error ? err.message : "Unable to load catalog");
         setLoadingLesson(false);
       }
     }
@@ -103,29 +116,34 @@ export default function StudioPage() {
     return () => stopSpeaking();
   }, [loadLessonBySlug]);
 
-  // Sync tutor narration & optional UK gTTS voice on step change
+  const speakIfEnabled = useCallback(
+    (text: string) => {
+      if (!voiceEnabled) return;
+      speakText(
+        text,
+        () => setSpeaking(true),
+        () => setSpeaking(false),
+      );
+    },
+    [voiceEnabled],
+  );
+
   const handleSelectStep = useCallback(
     (idx: number) => {
       if (!activeLesson) return;
       const step = activeLesson.storyboard.steps[idx];
       if (!step) return;
       setStepIndex(idx);
-      setAvatarMood(step.avatar_mood);
-      setAvatarMessage(step.narration);
-      if (voiceEnabled) {
-        speakText(
-          step.narration,
-          () => setSpeaking(true),
-          () => setSpeaking(false),
-        );
-      }
+      setTutorMood(step.avatar_mood);
+      setTutorMessage(step.narration);
+      speakIfEnabled(step.narration);
     },
-    [activeLesson, voiceEnabled],
+    [activeLesson, speakIfEnabled],
   );
 
-  // Auto-play timer for whiteboard steps
+  // Auto-play timer for Guided Visual Tour
   useEffect(() => {
-    if (!isPlaying || !activeLesson) return;
+    if (!isPlaying || !activeLesson || activeTab !== "tour") return;
     const total = activeLesson.storyboard.steps.length;
     const timer = window.setInterval(() => {
       setStepIndex((prev) => {
@@ -136,101 +154,31 @@ export default function StudioPage() {
         }
         const step = activeLesson.storyboard.steps[next];
         if (step) {
-          setAvatarMood(step.avatar_mood);
-          setAvatarMessage(step.narration);
-          if (voiceEnabled) {
-            speakText(
-              step.narration,
-              () => setSpeaking(true),
-              () => setSpeaking(false),
-            );
-          }
+          setTutorMood(step.avatar_mood);
+          setTutorMessage(step.narration);
+          speakIfEnabled(step.narration);
         }
         return next;
       });
-    }, 3400);
+    }, 3800);
     return () => window.clearInterval(timer);
-  }, [isPlaying, activeLesson, voiceEnabled]);
+  }, [isPlaying, activeLesson, activeTab, speakIfEnabled]);
 
-  const handleGenerate = async (e: FormEvent) => {
-    e.preventDefault();
-    const cleaned = topicInput.trim();
-    if (cleaned.length < 2) return;
-    setGenerating(true);
-    setApiNotice(null);
-    try {
-      const res = await fetch("/api/py/lessons/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ topic: cleaned, language }),
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = (await res.json()) as {
-        lesson: Lesson;
-        cached: boolean;
-        source: string;
-      };
-      resetLessonState(data.lesson);
-      setLessons((prev) => {
-        if (prev.some((l) => l.slug === data.lesson.slug)) return prev;
-        return [data.lesson, ...prev];
-      });
-      setApiNotice(
-        data.cached
-          ? `Loaded from cache (0 Gemini API calls!) — "${data.lesson.title}"`
-          : data.source === "gemini"
-            ? `Generated live with Gemini 3.1 Flash-Lite and cached — "${data.lesson.title}"`
-            : `Instant fallback whiteboard ready for "${data.lesson.title}"`,
-      );
-      setTopicInput("");
-    } catch (err) {
-      setApiNotice(err instanceof Error ? err.message : "Could not generate lesson");
-    } finally {
-      setGenerating(false);
+  const handleSwitchTab = (tab: SectionTab) => {
+    setActiveTab(tab);
+    if (tab !== "tour") {
+      setIsPlaying(false);
+      stopSpeaking();
+      setSpeaking(false);
     }
-  };
-
-  const handleVoicePrompt = () => {
-    if (listening) {
-      setListening(false);
-      return;
-    }
-    setListening(true);
-    startVoiceInput(
-      (transcript) => setTopicInput(transcript),
-      () => setListening(false),
-    );
   };
 
   const handleCardClick = (card: PlayCard) => {
     setExploredIds((prev) => (prev.includes(card.id) ? prev : [...prev, card.id]));
-    setAvatarMood(card.avatar_mood);
-    setAvatarMessage(card.detail);
-    if (voiceEnabled) {
-      speakText(
-        card.detail,
-        () => setSpeaking(true),
-        () => setSpeaking(false),
-      );
-    }
   };
 
-  const handleAnswerSelect = (
-    exercise: Exercise,
-    optionIdx: number,
-    mood: AvatarMood,
-    message: string,
-  ) => {
+  const handleAnswerSelect = (exercise: Exercise, optionIdx: number) => {
     setSelectedAnswers((prev) => ({ ...prev, [exercise.id]: optionIdx }));
-    setAvatarMood(mood);
-    setAvatarMessage(message);
-    if (voiceEnabled) {
-      speakText(
-        message,
-        () => setSpeaking(true),
-        () => setSpeaking(false),
-      );
-    }
   };
 
   const handleSaveReport = async () => {
@@ -258,7 +206,7 @@ export default function StudioPage() {
           lesson_slug: activeLesson.slug,
           lesson_title: activeLesson.title,
           learner_name: "Guest Learner",
-          language,
+          language: "en",
           score,
           correct_count: correctCount,
           total_questions: exercises.length,
@@ -267,8 +215,9 @@ export default function StudioPage() {
         }),
       });
       if (!res.ok) throw new Error("Failed to save report");
-      const saved = (await res.json()) as { id: string };
+      const saved = (await res.json()) as { id: string; coach_note?: string };
       setSavedSessionId(saved.id);
+      setSavedCoachNote(saved.coach_note || null);
     } catch (err) {
       setApiNotice(err instanceof Error ? err.message : "Could not save mastery report");
     } finally {
@@ -278,61 +227,48 @@ export default function StudioPage() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <Navbar language={language} />
+      <Navbar />
 
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-        {/* Custom Topic Generator Bar */}
+      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+        {/* Curated Read-Only Catalog (Zero cross-user pollution) */}
         <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-          <form onSubmit={(e) => void handleGenerate(e)} className="flex flex-col gap-3 sm:flex-row">
-            <div className="relative flex-1">
-              <Sparkles className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-indigo-500" />
-              <input
-                type="text"
-                value={topicInput}
-                onChange={(e) => setTopicInput(e.target.value)}
-                placeholder={t.askPlaceholder}
-                className="w-full rounded-xl border border-slate-300 bg-slate-50 py-2.5 pl-10 pr-12 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100"
-              />
-              <button
-                type="button"
-                onClick={handleVoicePrompt}
-                title="Speak topic (browser mic)"
-                className={`absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 transition ${
-                  listening
-                    ? "bg-rose-100 text-rose-600"
-                    : "text-slate-400 hover:bg-slate-200 hover:text-slate-700"
-                }`}
-              >
-                {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-              </button>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <BookOpen className="h-4 w-4 text-indigo-600" />
+              <h1 className="text-sm font-bold text-slate-900">
+                Curated Library ({lessons.length} Topics · 5 Subjects)
+              </h1>
             </div>
-            <button
-              type="submit"
-              disabled={generating || topicInput.trim().length < 2}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500 disabled:opacity-50"
-            >
-              {generating ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Wand2 className="h-4 w-4" />
-              )}
-              {generating ? t.generating : t.generateBtn}
-            </button>
-          </form>
+            <div className="flex flex-wrap gap-1.5">
+              {subjects.map((subj) => (
+                <button
+                  key={subj}
+                  type="button"
+                  onClick={() => setSubjectFilter(subj)}
+                  className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                    subjectFilter === subj
+                      ? "bg-indigo-600 text-white"
+                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  }`}
+                >
+                  {subj}
+                </button>
+              ))}
+            </div>
+          </div>
 
-          {/* Topic Selector Pills */}
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            {lessons.map((lesson) => {
+          <div className="mt-3.5 flex flex-wrap gap-2">
+            {filteredLessons.map((lesson) => {
               const selected = activeLesson?.slug === lesson.slug;
               return (
                 <button
                   key={lesson.slug}
                   type="button"
                   onClick={() => void loadLessonBySlug(lesson.slug)}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
                     selected
                       ? "bg-slate-900 text-white shadow-sm"
-                      : "bg-slate-100 text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
+                      : "border border-slate-200 bg-slate-50 text-slate-700 hover:border-indigo-300 hover:bg-indigo-50"
                   }`}
                 >
                   <span>{lesson.title}</span>
@@ -349,49 +285,68 @@ export default function StudioPage() {
           </div>
 
           {apiNotice && (
-            <p className="mt-3 rounded-lg bg-indigo-50 px-3 py-2 text-xs font-medium text-indigo-800">
+            <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
               {apiNotice}
             </p>
           )}
         </section>
 
-        {/* Main 3-Zone Stage */}
-        {loadingLesson ? (
-          <div className="mt-8 flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white py-20 text-slate-500">
-            <Loader2 className="h-8 w-8 animate-spin text-indigo-600" />
-            <p className="mt-3 text-sm font-medium">Loading PlayBoard Studio...</p>
-          </div>
-        ) : activeLesson ? (
-          <section className="mt-6 grid gap-6 lg:grid-cols-12">
-            {/* Left: Reactive Tutor Avatar */}
-            <div className="lg:col-span-3">
-              <TutorAvatar
-                persona={persona}
-                onPersonaChange={setPersona}
-                mood={avatarMood}
-                speaking={speaking}
-                message={avatarMessage}
-              />
-              <div className="mt-3 flex flex-wrap gap-2">
-                <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
-                  {activeLesson.is_seeded ? t.seededBadge : t.cachedBadge}
-                </span>
-                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">
-                  {activeLesson.difficulty}
-                </span>
-              </div>
+        {/* Clean 2-Section Switcher */}
+        {activeLesson && !loadingLesson && (
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+            <div className="inline-flex rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm">
+              <button
+                type="button"
+                onClick={() => handleSwitchTab("tour")}
+                className={`inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold transition ${
+                  activeTab === "tour"
+                    ? "bg-indigo-600 text-white shadow-sm"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                }`}
+              >
+                <PlayCircle className="h-4 w-4" />
+                1. Visual Tour
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSwitchTab("quiz")}
+                className={`inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold transition ${
+                  activeTab === "quiz"
+                    ? "bg-indigo-600 text-white shadow-sm"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                }`}
+              >
+                <Layers className="h-4 w-4" />
+                2. Play Cards &amp; Quiz
+              </button>
             </div>
 
-            {/* Center: Interactive Animated Whiteboard */}
-            <div className="lg:col-span-6">
-              <Whiteboard
-                title={activeLesson.title}
-                codeSnippet={activeLesson.storyboard.code_snippet}
-                steps={activeLesson.storyboard.steps}
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
+              <Sparkles className="h-3.5 w-3.5" />
+              Preloaded · Instant Switching (0 LLM Calls)
+            </span>
+          </div>
+        )}
+
+        {/* Active Section */}
+        <div className="mt-5">
+          {loadingLesson ? (
+            <div className="flex flex-col items-center justify-center rounded-3xl border border-slate-200 bg-white py-24 text-slate-500">
+              <Loader2 className="h-8 w-8 animate-spin text-indigo-600" />
+              <p className="mt-3 text-sm font-medium">Loading PlayBoard Studio...</p>
+            </div>
+          ) : activeLesson ? (
+            activeTab === "tour" ? (
+              <VisualTourView
+                lesson={activeLesson}
+                persona={persona}
+                onPersonaChange={setPersona}
                 stepIndex={stepIndex}
                 isPlaying={isPlaying}
                 voiceEnabled={voiceEnabled}
-                language={language}
+                speaking={speaking}
+                tutorMessage={tutorMessage}
+                tutorMood={tutorMood}
                 onSelectStep={handleSelectStep}
                 onTogglePlay={() => setIsPlaying((p) => !p)}
                 onToggleVoice={() => {
@@ -411,31 +366,34 @@ export default function StudioPage() {
                     }
                   }
                 }}
+                onTutorReply={(answer, mood) => {
+                  setTutorMood(mood);
+                  setTutorMessage(answer);
+                  speakIfEnabled(answer);
+                }}
+                onContinueToQuiz={() => handleSwitchTab("quiz")}
               />
-            </div>
-
-            {/* Right: Play Cards & Exercises */}
-            <div className="lg:col-span-3">
-              <PlayCardsDeck
-                playCards={activeLesson.storyboard.play_cards}
-                exercises={activeLesson.storyboard.exercises}
+            ) : (
+              <PlayQuizView
+                lesson={activeLesson}
                 exploredIds={exploredIds}
                 selectedAnswers={selectedAnswers}
                 savedSessionId={savedSessionId}
+                savedCoachNote={savedCoachNote}
                 savingSession={savingSession}
-                language={language}
                 onCardClick={handleCardClick}
                 onAnswerSelect={handleAnswerSelect}
                 onSaveReport={() => void handleSaveReport()}
+                onBackToTour={() => handleSwitchTab("tour")}
               />
+            )
+          ) : (
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
+              Could not load lessons from <code>/api/py/lessons</code>. Start FastAPI locally with{" "}
+              <code>uvicorn api.index:app --reload --port 8000</code> or test live on Vercel.
             </div>
-          </section>
-        ) : (
-          <div className="mt-8 rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
-            Could not load lessons from <code>/api/py/lessons</code>. On local dev, start FastAPI with{" "}
-            <code>uvicorn api.index:app --reload --port 8000</code> (or test live on Vercel).
-          </div>
-        )}
+          )}
+        </div>
       </main>
     </div>
   );

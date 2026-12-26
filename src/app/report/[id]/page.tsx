@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   Loader2,
   Printer,
+  Sparkles,
   XCircle,
 } from "lucide-react";
 
@@ -111,6 +112,18 @@ export default function ReportPage() {
                   <p className="mt-1 text-lg font-bold uppercase text-slate-900">{session.language}</p>
                 </div>
               </div>
+
+              {session.coach_note && (
+                <div className="mt-6 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-5">
+                  <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-indigo-700">
+                    <Sparkles className="h-4 w-4" />
+                    Personalized AI Mistake Coach
+                  </p>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-800">
+                    {session.coach_note}
+                  </p>
+                </div>
+              )}
 
               <h2 className="mt-6 text-sm font-bold text-slate-900">Answer Breakdown</h2>
               <div className="mt-3 space-y-3">
